@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="models" />
+        <exclude domain="file" path="vad" />
+        <exclude domain="file" path="audio" />
+        <exclude domain="database" path="dharmaseed.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="models" />
+        <exclude domain="file" path="vad" />
+        <exclude domain="file" path="audio" />
+        <exclude domain="database" path="dharmaseed.db" />
+    </device-transfer>
+</data-extraction-rules>
