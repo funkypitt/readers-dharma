@@ -80,6 +80,11 @@ class UserStore(private val context: Context) {
             .sortedByDescending { maxOf(it.lastPlayed, it.id.toLong()) }
             .map { it.id }
 
+    fun totalDownloadedBytes(): Long =
+        _states.value.values
+            .filter { it.downloaded }
+            .sumOf { s -> s.bytes.takeIf { it > 0L } ?: runCatching { File(s.localPath).length() }.getOrDefault(0L) }
+
     fun transcribedIds(): List<Int> =
         _states.value.values
             .filter { it.transcript }

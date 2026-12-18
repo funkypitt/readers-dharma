@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -110,8 +111,13 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
     val teacher by produceState<Teacher?>(null, teacherId, catalogVersion) {
         value = withContext(Dispatchers.IO) { app.catalog.teacher(teacherId) }
     }
-    val talks by produceState<List<Talk>>(emptyList(), teacherId, query, settings.hideShort, catalogVersion) {
+    val states by app.store.states.collectAsState()
+    val offlineIds = remember(states) { app.store.downloadedIds().toSet() }
+    val rawTalks by produceState<List<Talk>>(emptyList(), teacherId, query, settings.hideShort, catalogVersion) {
         value = withContext(Dispatchers.IO) { app.catalog.talksOfTeacher(teacherId, query, settings.hideShort) }
+    }
+    val talks = remember(rawTalks, settings.offlineOnly, offlineIds) {
+        if (settings.offlineOnly) rawTalks.filter { it.id in offlineIds } else rawTalks
     }
 
     val loadedTeacher = teacher ?: return
@@ -139,17 +145,38 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
                 onBack = { nav.pop() },
                 actions = listOf((if (isFollowed) STAR else "☆") to { app.store.toggleFollowTeacher(teacherId) }),
             )
+            OfflineFilterBanner(settings.offlineOnly) { app.prefs.setOfflineOnly(false) }
             LazyColumn(
                 Modifier.weight(1f),
                 state = nav.listState("teacher_$teacherId"),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
             ) {
                 item(key = "header") {
-                    T(loadedTeacher.name, Modifier.padding(horizontal = rowPadH), align = TextAlign.Start, maxLines = 2)
-                    Small(
-                        pluralStringResource(R.plurals.talks_n, talks.size, talks.size),
-                        Modifier.padding(horizontal = rowPadH).padding(top = 2.dp, bottom = 8.dp),
-                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = rowPadH)
+                            .padding(bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (settings.showTeacherPhotos || colors.polished) {
+                            TeacherAvatar(
+                                teacherId = loadedTeacher.id,
+                                name = loadedTeacher.name,
+                                photo = loadedTeacher.photo,
+                                size = 76.dp,
+                                showPhoto = settings.showTeacherPhotos,
+                            )
+                            Spacer(Modifier.width(16.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            T(loadedTeacher.name, align = TextAlign.Start, maxLines = 2, heading = colors.polished)
+                            Small(
+                                pluralStringResource(R.plurals.talks_n, talks.size, talks.size),
+                                Modifier.padding(top = 3.dp),
+                            )
+                        }
+                    }
                     if (loadedTeacher.bio.isNotBlank()) {
                         LinkedText(
                             loadedTeacher.bio,
@@ -287,10 +314,12 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
 @Composable
 fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
     val typo = LocalTypo.current
+    val states by app.store.states.collectAsState()
     val catalogVersion by app.catalog.version.collectAsState()
     var rowMenuTalk by remember { mutableStateOf<Talk?>(null) }
     var pickCollectionTalkId by remember { mutableStateOf<Int?>(null) }
     var editNoteTalkId by remember { mutableStateOf<Int?>(null) }
+    var confirmBatchDownload by remember { mutableStateOf(false) }
     BackHandler { nav.pop() }
 
     val retreat by produceState<Retreat?>(null, retreatId, catalogVersion) {
@@ -300,6 +329,7 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
         value = withContext(Dispatchers.IO) { app.catalog.talksOfRetreat(retreatId) }
     }
     val r = retreat ?: return
+    val missingOffline = remember(talks, states) { talks.filter { states[it.id]?.downloaded != true } }
 
     Page {
         Column(Modifier.fillMaxSize()) {
@@ -321,6 +351,20 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
                     if (r.venueId > 0 && r.venueName.isNotBlank()) {
                         TextRow(r.venueName, secondary = stringResource(R.string.go_to_center), size = typo.title) {
                             nav.push(Screen.VenueDetail(r.venueId))
+                        }
+                    }
+                    if (talks.isNotEmpty()) {
+                        if (missingOffline.isEmpty()) {
+                            TextRow("✓ " + stringResource(R.string.all_ready_offline), size = typo.title)
+                        } else {
+                            TextRow(
+                                "↓ " + stringResource(R.string.download_all_offline),
+                                secondary = pluralStringResource(R.plurals.talks_n, missingOffline.size, missingOffline.size),
+                                size = typo.title,
+                            ) {
+                                if (missingOffline.size == 1) activity.downloadMany(missingOffline)
+                                else confirmBatchDownload = true
+                            }
                         }
                     }
                     if (r.description.isNotBlank()) {
@@ -345,6 +389,19 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
             }
             NowPlayingBar(app, activity, nav, onLongPress = { rowMenuTalk = it })
             Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+        }
+        if (confirmBatchDownload) {
+            TextMenu(
+                r.name,
+                listOf(
+                    MenuItem(
+                        "↓ " + stringResource(R.string.download_all_offline),
+                        secondary = pluralStringResource(R.plurals.talks_n, missingOffline.size, missingOffline.size),
+                        inverted = true,
+                    ) { activity.downloadMany(missingOffline) },
+                ),
+                onDismiss = { confirmBatchDownload = false },
+            )
         }
         rowMenuTalk?.let { t ->
             TalkMenu(
@@ -488,11 +545,14 @@ fun VenueScreen(nav: Nav, app: App, activity: MainActivity, venueId: Int) {
 
 @Composable
 fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectionId: String) {
+    val typo = LocalTypo.current
     val collections by app.store.collections.collectAsState()
+    val states by app.store.states.collectAsState()
     val catalogVersion by app.catalog.version.collectAsState()
     val col = collections.firstOrNull { it.id == collectionId }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var confirmBatchDownload by remember { mutableStateOf(false) }
     var rowMenuTalk by remember { mutableStateOf<Talk?>(null) }
     var pickCollectionTalkId by remember { mutableStateOf<Int?>(null) }
     var editNoteTalkId by remember { mutableStateOf<Int?>(null) }
@@ -509,6 +569,7 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
             col.talkIds.mapNotNull { map[it] }
         }
     }
+    val missingOffline = remember(talks, states) { talks.filter { states[it.id]?.downloaded != true } }
 
     Page {
         Column(Modifier.fillMaxSize()) {
@@ -525,6 +586,22 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
             ) {
                 if (talks.isEmpty()) {
                     item { Hint(stringResource(R.string.empty_collection_detail)) }
+                } else {
+                    item(key = "col_offline") {
+                        if (missingOffline.isEmpty()) {
+                            TextRow("✓ " + stringResource(R.string.all_ready_offline), size = typo.title)
+                        } else {
+                            TextRow(
+                                "↓ " + stringResource(R.string.download_all_offline),
+                                secondary = pluralStringResource(R.plurals.talks_n, missingOffline.size, missingOffline.size),
+                                size = typo.title,
+                            ) {
+                                if (missingOffline.size == 1) activity.downloadMany(missingOffline)
+                                else confirmBatchDownload = true
+                            }
+                        }
+                        Rule(Modifier.padding(vertical = 4.dp))
+                    }
                 }
                 items(talks, key = { it.id }) { tk ->
                     TalkRow(
@@ -541,6 +618,19 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
             Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
         }
 
+        if (confirmBatchDownload) {
+            TextMenu(
+                col.name,
+                listOf(
+                    MenuItem(
+                        "↓ " + stringResource(R.string.download_all_offline),
+                        secondary = pluralStringResource(R.plurals.talks_n, missingOffline.size, missingOffline.size),
+                        inverted = true,
+                    ) { activity.downloadMany(missingOffline) },
+                ),
+                onDismiss = { confirmBatchDownload = false },
+            )
+        }
         if (menu) {
             TextMenu(
                 col.name,
@@ -722,7 +812,34 @@ fun PlayerScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                 actions = listOf((if (st.starred) STAR else "☆") to { activity.star(talkId, !st.starred) }),
             )
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                VSpace(14.dp)
+                VSpace(10.dp)
+                if ((settings.showTeacherPhotos || colors.polished) && loadedTalk.teacherName.isNotBlank()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = rowPadH)
+                            .padding(bottom = 10.dp)
+                            .then(
+                                if (loadedTalk.teacherId > 0) {
+                                    Modifier.noRippleClickable { nav.push(Screen.TeacherDetail(loadedTalk.teacherId)) }
+                                } else Modifier
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TeacherAvatar(
+                            teacherId = loadedTalk.teacherId,
+                            name = loadedTalk.teacherName,
+                            photo = teacher?.photo.orEmpty(),
+                            size = 40.dp,
+                            showPhoto = settings.showTeacherPhotos,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            T(loadedTalk.teacherName, size = typo.title, maxLines = 1, heading = colors.polished)
+                            Small(stringResource(R.string.go_to_teacher), maxLines = 1)
+                        }
+                    }
+                }
                 T(loadedTalk.title, Modifier.padding(horizontal = rowPadH), align = TextAlign.Start, maxLines = 5, heading = colors.polished)
                 val metaParts = listOf(
                     if (loadedTalk.recMs > 0) relativeDate(context, loadedTalk.recMs) else loadedTalk.recDate,
@@ -788,6 +905,27 @@ fun PlayerScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                             activity.setSpeed(Prefs.SPEEDS[(i + 1) % Prefs.SPEEDS.size])
                         }.padding(horizontal = if (colors.tiles) 14.dp else 0.dp).padding(start = if (colors.tiles) 0.dp else 14.dp, top = 12.dp, bottom = 12.dp),
                         size = typo.title,
+                        align = TextAlign.End,
+                        maxLines = 1,
+                    )
+                    val dlChipLabel = when {
+                        live.id == talkId -> "${live.percent}%"
+                        talkId in live.waiting -> "…"
+                        st.downloaded -> "✓ " + stringResource(R.string.tab_offline_short)
+                        else -> "↓ " + stringResource(R.string.tab_offline_short)
+                    }
+                    T(
+                        dlChipLabel,
+                        Modifier.padding(start = if (colors.tiles) 8.dp else 0.dp).then(chip).noRippleClickable {
+                            tick()
+                            when {
+                                live.id == talkId || talkId in live.waiting -> activity.cancelDownload(loadedTalk)
+                                !st.downloaded -> activity.download(loadedTalk)
+                                else -> menu = true
+                            }
+                        }.padding(horizontal = if (colors.tiles) 14.dp else 0.dp).padding(start = if (colors.tiles) 0.dp else 14.dp, top = 12.dp, bottom = 12.dp),
+                        size = typo.title,
+                        color = if (st.downloaded) colors.accent else colors.fg,
                         align = TextAlign.End,
                         maxLines = 1,
                     )
@@ -1446,6 +1584,9 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                     )
                 }
                 SettingRow(R.string.haptics, onOff(s.haptics)) { app.prefs.setHaptics(!s.haptics) }
+                SettingRow(R.string.teacher_photos_setting, onOff(s.showTeacherPhotos)) {
+                    app.prefs.setShowTeacherPhotos(!s.showTeacherPhotos)
+                }
 
                 Rule(Modifier.padding(vertical = 8.dp))
                 TextRow(

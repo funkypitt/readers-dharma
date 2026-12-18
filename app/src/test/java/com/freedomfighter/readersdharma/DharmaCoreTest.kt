@@ -11,6 +11,7 @@ import com.freedomfighter.readersdharma.data.Talk
 import com.freedomfighter.readersdharma.data.TalkState
 import com.freedomfighter.readersdharma.data.autoDeletable
 import com.freedomfighter.readersdharma.data.parseDharmaLink
+import com.freedomfighter.readersdharma.data.teacherInitials
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,5 +139,13 @@ class DharmaCoreTest {
         val parsed = Backup.parse(backupRaw)
         assertNotNull(parsed)
         assertEquals("SAUGE", parsed!!.settings["theme"])
+    }
+
+    @Test
+    fun teacherInitialsSkipsHonorificsCleanly() {
+        assertEquals("PA", teacherInitials("Pascal Auclair"))
+        assertEquals("RB", teacherInitials("Rob Burbea"))
+        assertEquals("S", teacherInitials("Ajahn Sucitto"))
+        assertEquals("T", teacherInitials("Sayadaw U Tejaniya"))
     }
 }

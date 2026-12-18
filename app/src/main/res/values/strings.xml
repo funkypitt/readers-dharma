@@ -26,7 +26,16 @@
     <string name="view_retreats">retreats &amp; centers</string>
     <string name="view_favourites">favourites</string>
     <string name="view_collections">collections</string>
-    <string name="view_downloaded">downloaded</string>
+    <string name="view_downloaded">offline</string>
+    <string name="tab_offline_short">offline</string>
+    <string name="offline_audio_tab">offline (%1$d)</string>
+    <string name="offline_transcribed_tab">transcribed (%1$d)</string>
+    <string name="offline_only_mode">offline-only mode</string>
+    <string name="offline_only_hint">tap ↓ on any talk to listen without internet</string>
+    <string name="offline_mode_banner">offline-only mode · tap to show all</string>
+    <string name="download_all_offline">download for offline listening</string>
+    <string name="all_ready_offline">available offline</string>
+    <string name="teacher_photos_setting">teacher portraits</string>
     <string name="tab_retreats">retreats</string>
     <string name="tab_centers">centers</string>
     <string name="hero_archive_title">Dharma Seed Archive</string>

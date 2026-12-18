@@ -113,10 +113,16 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
         }
     }
 
-    val latestTalks by produceState<List<Talk>>(emptyList(), view, settings.langFilter, settings.typeFilter, settings.hideShort, catalogVersion) {
+    val offlineSet = remember(states) { app.store.downloadedIds().toSet() }
+    val latestTalks by produceState<List<Talk>>(emptyList(), view, settings.langFilter, settings.typeFilter, settings.hideShort, settings.offlineOnly, offlineSet, catalogVersion) {
         if (view == Prefs.VIEW_LATEST) {
             value = withContext(Dispatchers.IO) {
-                app.catalog.latestTalks(settings.langFilter, settings.typeFilter, settings.hideShort, limit = 250)
+                if (settings.offlineOnly) {
+                    val map = app.catalog.talksByIds(offlineSet.toList())
+                    offlineSet.mapNotNull { map[it] }.sortedByDescending { it.recSec }
+                } else {
+                    app.catalog.latestTalks(settings.langFilter, settings.typeFilter, settings.hideShort, limit = 250)
+                }
             }
         }
     }
@@ -352,6 +358,7 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                 }
 
                 Prefs.VIEW_LATEST -> {
+                    OfflineFilterBanner(settings.offlineOnly) { app.prefs.setOfflineOnly(false) }
                     FilterBar(
                         langFilter = settings.langFilter,
                         typeFilter = settings.typeFilter,
@@ -420,14 +427,13 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                 pluralStringResource(R.plurals.talks_n, teacher.talkCount, teacher.talkCount),
                                 if (teacher.latestRecSec > 0) relativeDate(context, teacher.latestRecSec * 1000L) else "",
                             ).filter { it.isNotBlank() }.joinToString(" · ")
-                            Box(
-                                Modifier.fillMaxWidth().pressable(
-                                    onClick = { nav.push(Screen.TeacherDetail(teacher.id)) },
-                                    onLongPress = { app.store.toggleFollowTeacher(teacher.id) },
-                                )
-                            ) {
-                                TextRow(teacher.name, secondary = sub)
-                            }
+                            TeacherRowCard(
+                                teacher = teacher,
+                                secondary = sub,
+                                showPhoto = settings.showTeacherPhotos,
+                                onClick = { nav.push(Screen.TeacherDetail(teacher.id)) },
+                                onLongPress = { app.store.toggleFollowTeacher(teacher.id) },
+                            )
                         }
                     }
                 }
@@ -568,11 +574,16 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                 }
 
                 Prefs.VIEW_DOWNLOADED -> {
+                    val audioCount = remember(states) { app.store.downloadedIds().size }
+                    val transCount = remember(states) { app.store.transcribedIds().size }
+                    val totalMb = remember(states) { (app.store.totalDownloadedBytes() / (1024L * 1024L)).toInt() }
+                    val dlLive = com.freedomfighter.readersdharma.net.DownloadService.Live
+
                     Row(Modifier.fillMaxWidth()) {
                         Box(Modifier.weight(1f)) {
                             Side(end = false) {
                                 TextRow(
-                                    stringResource(R.string.on_the_phone),
+                                    stringResource(R.string.offline_audio_tab, audioCount),
                                     inverted = !nav.showTranscribedInDownloads,
                                     size = typo.title,
                                 ) { nav.showTranscribedInDownloads = false }
@@ -581,7 +592,7 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         Box(Modifier.weight(1f)) {
                             Side(start = false) {
                                 TextRow(
-                                    stringResource(R.string.transcribed_talks),
+                                    stringResource(R.string.offline_transcribed_tab, transCount),
                                     inverted = nav.showTranscribedInDownloads,
                                     size = typo.title,
                                 ) { nav.showTranscribedInDownloads = true }
@@ -594,6 +605,37 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         state = nav.listState(if (nav.showTranscribedInDownloads) "transcribed" else "downloaded"),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                     ) {
+                        item(key = "offline_summary") {
+                            if (dlLive.id > 0) {
+                                val qSub = if (dlLive.waiting.isNotEmpty()) {
+                                    stringResource(R.string.downloading_with_queue, dlLive.percent, dlLive.waiting.size)
+                                } else {
+                                    stringResource(R.string.downloading, dlLive.percent)
+                                }
+                                TextRow(
+                                    qSub,
+                                    secondary = stringResource(R.string.stop_download),
+                                    size = typo.title,
+                                ) { com.freedomfighter.readersdharma.net.DownloadService.cancel(activity, dlLive.id) }
+                            }
+                            val storageLine = if (audioCount > 0) {
+                                pluralStringResource(R.plurals.talks_n, audioCount, audioCount) +
+                                    " · " + stringResource(R.string.size_mb, totalMb.coerceAtLeast(1))
+                            } else {
+                                stringResource(R.string.offline_only_hint)
+                            }
+                            TextRow(
+                                stringResource(
+                                    R.string.setting_line,
+                                    stringResource(R.string.offline_only_mode),
+                                    stringResource(if (settings.offlineOnly) R.string.on else R.string.off),
+                                ),
+                                inverted = settings.offlineOnly,
+                                secondary = storageLine,
+                                size = typo.title,
+                            ) { app.prefs.setOfflineOnly(!settings.offlineOnly) }
+                            Rule(Modifier.padding(vertical = 4.dp))
+                        }
                         if (dlTalks.isEmpty()) {
                             item {
                                 Hint(
@@ -754,6 +796,50 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
 }
 
 @Composable
+fun TeacherRowCard(
+    teacher: Teacher,
+    secondary: String,
+    showPhoto: Boolean,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit = {},
+) {
+    val colors = LocalColors.current
+    if (!showPhoto && !colors.polished) {
+        Box(Modifier.fillMaxWidth().pressable(onClick = onClick, onLongPress = onLongPress)) {
+            TextRow(teacher.name, secondary = secondary)
+        }
+        return
+    }
+    val innerH = if (colors.polished) 18.dp else if (colors.tiles) rowPadH - tileGap else rowPadH
+    val innerV = if (colors.polished) 12.dp else 10.dp
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .tileCard(colors.tile)
+            .background(if (colors.tiles) colors.tile else androidx.compose.ui.graphics.Color.Transparent)
+            .pressable(onClick = onClick, onLongPress = onLongPress)
+            .padding(horizontal = innerH, vertical = innerV),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TeacherAvatar(
+            teacherId = teacher.id,
+            name = teacher.name,
+            photo = teacher.photo,
+            size = 48.dp,
+            showPhoto = showPhoto,
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            T(teacher.name, maxLines = 1, heading = colors.polished)
+            if (secondary.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Small(secondary, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
 private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
     val colors = LocalColors.current
     val tabs = listOf(
@@ -761,6 +847,7 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
         Prefs.VIEW_TEACHERS to R.string.view_teachers,
         Prefs.VIEW_FAVOURITES to R.string.view_favourites,
         Prefs.VIEW_COLLECTIONS to R.string.view_collections,
+        Prefs.VIEW_DOWNLOADED to R.string.tab_offline_short,
     )
     Column(Modifier.fillMaxWidth().background(colors.bg)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -768,7 +855,7 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { (v, labelRes) ->
@@ -783,8 +870,8 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     when (v) {
-                        Prefs.VIEW_DISCOVER -> DharmaWheelMark(Modifier.size(21.dp), color = tint)
-                        Prefs.VIEW_TEACHERS -> Canvas(Modifier.size(21.dp)) {
+                        Prefs.VIEW_DISCOVER -> DharmaWheelMark(Modifier.size(20.dp), color = tint)
+                        Prefs.VIEW_TEACHERS -> Canvas(Modifier.size(20.dp)) {
                             val st = Stroke(width = 1.7.dp.toPx())
                             drawCircle(color = tint, radius = size.minDimension * 0.20f, center = Offset(size.width / 2f, size.height * 0.30f), style = st)
                             val arcPath = Path().apply {
@@ -795,12 +882,12 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
                         }
                         Prefs.VIEW_FAVOURITES -> T(
                             if (selected) "★" else "☆",
-                            size = 18.sp,
+                            size = 17.sp,
                             color = tint,
                             align = TextAlign.Center,
                             maxLines = 1,
                         )
-                        else -> Canvas(Modifier.size(21.dp)) {
+                        Prefs.VIEW_COLLECTIONS -> Canvas(Modifier.size(20.dp)) {
                             val st = Stroke(width = 1.6.dp.toPx())
                             drawRoundRect(
                                 color = tint,
@@ -816,6 +903,13 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
                                 strokeWidth = 1.6.dp.toPx(),
                             )
                         }
+                        else -> Canvas(Modifier.size(20.dp)) {
+                            val st = 1.7.dp.toPx()
+                            drawCircle(color = tint, radius = size.minDimension * 0.44f, center = Offset(size.width / 2f, size.height / 2f), style = Stroke(width = st * 0.9f))
+                            drawLine(tint, Offset(size.width * 0.50f, size.height * 0.27f), Offset(size.width * 0.50f, size.height * 0.65f), strokeWidth = st)
+                            drawLine(tint, Offset(size.width * 0.35f, size.height * 0.50f), Offset(size.width * 0.50f, size.height * 0.66f), strokeWidth = st)
+                            drawLine(tint, Offset(size.width * 0.65f, size.height * 0.50f), Offset(size.width * 0.50f, size.height * 0.66f), strokeWidth = st)
+                        }
                     }
                     Spacer(Modifier.height(3.dp))
                     androidx.compose.foundation.text.BasicText(
@@ -824,7 +918,7 @@ private fun GentleBottomBar(currentView: String, onSelect: (String) -> Unit) {
                         style = androidx.compose.ui.text.TextStyle(
                             color = if (selected) colors.fg else colors.dim,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             textAlign = TextAlign.Center,
                         ),
                     )
@@ -905,7 +999,7 @@ fun SearchScreen(nav: Nav, app: App, activity: MainActivity) {
     var talks by remember { mutableStateOf<List<Talk>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
 
-    LaunchedEffect(trimmed, settings.langFilter, settings.typeFilter, settings.hideShort, sort, states, catalogVersion) {
+    LaunchedEffect(trimmed, settings.langFilter, settings.typeFilter, settings.hideShort, settings.offlineOnly, sort, states, catalogVersion) {
         if (trimmed.length < 2 || parsedLink != null) {
             teachers = emptyList()
             retreats = emptyList()
@@ -916,6 +1010,7 @@ fun SearchScreen(nav: Nav, app: App, activity: MainActivity) {
         searching = true
         delay(120)
         val noteIds = app.store.noteMatchIds(trimmed)
+        val dlSet = if (settings.offlineOnly) app.store.downloadedIds().toSet() else emptySet()
         val result = withContext(Dispatchers.IO) {
             val matchedTeachers = app.catalog.teachers(trimmed, TeacherSort.TALKS).take(8)
             val matchedRetreats = app.catalog.retreats(trimmed, limit = 6)
@@ -926,8 +1021,8 @@ fun SearchScreen(nav: Nav, app: App, activity: MainActivity) {
                 sort = sort,
                 hideShort = settings.hideShort,
                 noteMatchIds = noteIds,
-                limit = 300,
-            )
+                limit = if (settings.offlineOnly) 1500 else 300,
+            ).let { list -> if (settings.offlineOnly) list.filter { it.id in dlSet } else list }
             Triple(matchedTeachers, matchedRetreats, matchedTalks)
         }
         teachers = result.first
@@ -963,6 +1058,7 @@ fun SearchScreen(nav: Nav, app: App, activity: MainActivity) {
                 },
             )
             Rule()
+            OfflineFilterBanner(settings.offlineOnly) { app.prefs.setOfflineOnly(false) }
             FilterBar(
                 langFilter = settings.langFilter,
                 typeFilter = settings.typeFilter,
@@ -1019,13 +1115,15 @@ fun SearchScreen(nav: Nav, app: App, activity: MainActivity) {
                             )
                         }
                         items(teachers, key = { "st_${it.id}" }) { t ->
-                            TextRow(
-                                t.name,
+                            TeacherRowCard(
+                                teacher = t,
                                 secondary = pluralStringResource(R.plurals.talks_n, t.talkCount, t.talkCount),
-                            ) {
-                                focusManager.clearFocus()
-                                nav.push(Screen.TeacherDetail(t.id))
-                            }
+                                showPhoto = settings.showTeacherPhotos,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    nav.push(Screen.TeacherDetail(t.id))
+                                },
+                            )
                         }
                         item(key = "rule_t") { Rule(Modifier.padding(vertical = 4.dp)) }
                     }
@@ -1122,6 +1220,8 @@ fun ThemeDetailScreen(
     customTitle: String,
 ) {
     val settings by app.prefs.settings.collectAsState()
+    val states by app.store.states.collectAsState()
+    val offlineIds = remember(states) { app.store.downloadedIds().toSet() }
     val catalogVersion by app.catalog.version.collectAsState()
     var sort by remember { mutableStateOf(SearchSort.RECENT) }
     var langMenu by remember { mutableStateOf(false) }
@@ -1134,10 +1234,11 @@ fun ThemeDetailScreen(
     val theme = remember(themeKey) { Themes.byKey(themeKey) }
     val title = if (theme != null) stringResource(theme.titleRes) else customTitle.ifBlank { customQuery }
 
-    val talks by produceState<List<Talk>>(emptyList(), themeKey, customQuery, settings.langFilter, settings.hideShort, sort, catalogVersion) {
+    val rawTalks by produceState<List<Talk>>(emptyList(), themeKey, customQuery, settings.langFilter, settings.hideShort, settings.offlineOnly, sort, catalogVersion) {
         value = withContext(Dispatchers.IO) {
+            val lim = if (settings.offlineOnly) 1500 else 300
             if (theme != null) {
-                app.catalog.themeTalks(theme, settings.langFilter, sort, settings.hideShort, limit = 300)
+                app.catalog.themeTalks(theme, settings.langFilter, sort, settings.hideShort, limit = lim)
             } else {
                 app.catalog.searchTalks(
                     rawQuery = customQuery,
@@ -1145,10 +1246,13 @@ fun ThemeDetailScreen(
                     sort = sort,
                     hideShort = settings.hideShort,
                     noteMatchIds = app.store.noteMatchIds(customQuery),
-                    limit = 300,
+                    limit = lim,
                 )
             }
         }
+    }
+    val talks = remember(rawTalks, settings.offlineOnly, offlineIds) {
+        if (settings.offlineOnly) rawTalks.filter { it.id in offlineIds } else rawTalks
     }
 
     val sortLabel = stringResource(
@@ -1162,6 +1266,7 @@ fun ThemeDetailScreen(
     Page {
         Column(Modifier.fillMaxSize()) {
             ScreenTitle(title, onBack = { nav.pop() })
+            OfflineFilterBanner(settings.offlineOnly) { app.prefs.setOfflineOnly(false) }
             FilterBar(
                 langFilter = settings.langFilter,
                 typeFilter = "",

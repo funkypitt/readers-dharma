@@ -4,12 +4,14 @@
         <exclude domain="file" path="models" />
         <exclude domain="file" path="vad" />
         <exclude domain="file" path="audio" />
+        <exclude domain="file" path="teacher_photos" />
         <exclude domain="database" path="dharmaseed.db" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="models" />
         <exclude domain="file" path="vad" />
         <exclude domain="file" path="audio" />
+        <exclude domain="file" path="teacher_photos" />
         <exclude domain="database" path="dharmaseed.db" />
     </device-transfer>
 </data-extraction-rules>

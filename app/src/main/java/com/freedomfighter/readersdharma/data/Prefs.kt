@@ -32,6 +32,8 @@ data class Settings(
     val wifiOnly: Boolean = false,
     val deleteWhenPlayed: Boolean = false,
     val hideShort: Boolean = false,
+    val showTeacherPhotos: Boolean = true,
+    val offlineOnly: Boolean = false,
     val langFilter: Int = 0,
     val typeFilter: String = "",
     val view: String = Prefs.VIEW_DISCOVER,
@@ -68,6 +70,8 @@ class Prefs(context: Context) {
             wifiOnly = sp.getBoolean("wifi_only", false),
             deleteWhenPlayed = sp.getBoolean("delete_when_played", false),
             hideShort = sp.getBoolean("hide_short", false),
+            showTeacherPhotos = sp.getBoolean("show_teacher_photos", true),
+            offlineOnly = sp.getBoolean("offline_only", false),
             langFilter = sp.getInt("lang_filter", 0),
             typeFilter = sp.getString("type_filter", "") ?: "",
             defaultView = defView,
@@ -98,6 +102,8 @@ class Prefs(context: Context) {
     fun setWifiOnly(v: Boolean) = sp.edit().putBoolean("wifi_only", v).apply()
     fun setDeleteWhenPlayed(v: Boolean) = sp.edit().putBoolean("delete_when_played", v).apply()
     fun setHideShort(v: Boolean) = sp.edit().putBoolean("hide_short", v).apply()
+    fun setShowTeacherPhotos(v: Boolean) = sp.edit().putBoolean("show_teacher_photos", v).apply()
+    fun setOfflineOnly(v: Boolean) = sp.edit().putBoolean("offline_only", v).apply()
     fun setLangFilter(v: Int) = sp.edit().putInt("lang_filter", v).apply()
     fun setTypeFilter(v: String) = sp.edit().putString("type_filter", v).apply()
     fun setView(v: String) = sp.edit().putString("view", known(v)).apply()

@@ -55,6 +55,21 @@ data class Teacher(
     val hasDirectDana: Boolean get() = donationUrl.isNotBlank()
     val effectiveDanaUrl: String get() = donationUrl.ifBlank { DHARMASEED_DONATION_URL }
     val webUrl: String get() = "https://dharmaseed.org/teacher/$id/"
+    val hasPhoto: Boolean get() = photo.isNotBlank()
+}
+
+fun teacherInitials(name: String): String {
+    val skip = setOf("ajahn", "ayya", "bhante", "bhikkhu", "bhikkhuni", "sayadaw", "ven", "ven.", "dr", "dr.", "u")
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (words.isEmpty()) return "•"
+    val core = words.filter { it.lowercase() !in skip }.ifEmpty { words }
+    return if (core.size == 1) {
+        core[0].firstOrNull { it.isLetter() }?.uppercase() ?: "•"
+    } else {
+        val a = core.first().firstOrNull { it.isLetter() }?.uppercase().orEmpty()
+        val b = core.last().firstOrNull { it.isLetter() }?.uppercase().orEmpty()
+        (a + b).ifBlank { "•" }
+    }
 }
 
 data class Venue(

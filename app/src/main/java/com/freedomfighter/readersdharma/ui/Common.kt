@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -81,6 +84,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freedomfighter.readersdharma.R
 import com.freedomfighter.readersdharma.data.Chapters
+import com.freedomfighter.readersdharma.data.teacherInitials
+import com.freedomfighter.readersdharma.net.TeacherPhotos
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -176,6 +181,144 @@ fun Pill(
                 lineHeight = 14.sp,
             ),
         )
+    }
+}
+
+/**
+ * Circular portrait medallion for a Dharma Seed teacher: loads lazily on demand and caches
+ * permanently on disk for offline viewing, falling back to a calm initials medallion.
+ */
+@Composable
+fun TeacherAvatar(
+    teacherId: Int,
+    name: String,
+    photo: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    showPhoto: Boolean = true,
+) {
+    val context = LocalContext.current
+    val colors = LocalColors.current
+    val typo = LocalTypo.current
+    val bitmap by produceState(
+        initialValue = if (showPhoto && photo.isNotBlank()) TeacherPhotos.peek(teacherId) else null,
+        key1 = teacherId,
+        key2 = photo,
+        key3 = showPhoto,
+    ) {
+        value = if (showPhoto && photo.isNotBlank()) {
+            TeacherPhotos.load(context, teacherId, photo)
+        } else null
+    }
+
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(colors.tile2)
+            .border(1.2.dp, colors.border, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val img = bitmap
+        if (img != null) {
+            Image(
+                bitmap = img,
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            BasicText(
+                text = teacherInitials(name),
+                maxLines = 1,
+                style = TextStyle(
+                    color = if (colors.polished) colors.accent else colors.fg,
+                    fontFamily = typo.headingFamily,
+                    fontWeight = typo.headingWeight,
+                    fontSize = (size.value * 0.34f).sp,
+                    textAlign = TextAlign.Center,
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * Direct 1-tap circular offline download control on talk rows:
+ * `↓` ring when online-only, burgundy progress arc when downloading/queued, and soft `✓` disc when stored offline.
+ */
+@Composable
+fun SoftDownloadDisc(
+    downloaded: Boolean,
+    downloading: Boolean,
+    queued: Boolean,
+    percent: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    onClick: () -> Unit,
+) {
+    val colors = LocalColors.current
+    val active = downloading || queued
+    val bg = when {
+        downloaded -> colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.13f)
+        active -> colors.tile2
+        else -> Color.Transparent
+    }
+    val ring = when {
+        downloaded -> colors.accent.copy(alpha = 0.38f)
+        active -> colors.border
+        else -> colors.fg.copy(alpha = if (colors.isDark) 0.30f else 0.25f)
+    }
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(bg)
+            .border(1.2.dp, ring, CircleShape)
+            .noRippleClickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = this.size.width
+            val h = this.size.height
+            if (active) {
+                val stroke = 2.2.dp.toPx()
+                val pad = stroke / 2f + 1.dp.toPx()
+                val sweep = 360f * ((if (downloading) percent.coerceIn(8, 100) else 12) / 100f)
+                drawArc(
+                    color = colors.accent,
+                    startAngle = -90f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = Offset(pad, pad),
+                    size = androidx.compose.ui.geometry.Size(w - pad * 2, h - pad * 2),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                val sq = w * 0.24f
+                drawRoundRect(
+                    color = colors.accent,
+                    topLeft = Offset((w - sq) / 2f, (h - sq) / 2f),
+                    size = androidx.compose.ui.geometry.Size(sq, sq),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                )
+            } else if (downloaded) {
+                val st = 1.9.dp.toPx()
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.30f, h * 0.52f)
+                    lineTo(w * 0.45f, h * 0.67f)
+                    lineTo(w * 0.72f, h * 0.36f)
+                }
+                drawPath(path, color = colors.accent, style = Stroke(width = st, cap = StrokeCap.Round))
+            } else {
+                val fg = colors.dim
+                val st = 1.6.dp.toPx()
+                // Vertical shaft + arrow head + subtle base tray
+                drawLine(fg, Offset(w * 0.50f, h * 0.27f), Offset(w * 0.50f, h * 0.62f), strokeWidth = st, cap = StrokeCap.Round)
+                drawLine(fg, Offset(w * 0.36f, h * 0.49f), Offset(w * 0.50f, h * 0.63f), strokeWidth = st, cap = StrokeCap.Round)
+                drawLine(fg, Offset(w * 0.64f, h * 0.49f), Offset(w * 0.50f, h * 0.63f), strokeWidth = st, cap = StrokeCap.Round)
+                drawLine(fg, Offset(w * 0.33f, h * 0.73f), Offset(w * 0.67f, h * 0.73f), strokeWidth = st, cap = StrokeCap.Round)
+            }
+        }
     }
 }
 

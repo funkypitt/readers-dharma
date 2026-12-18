@@ -401,6 +401,13 @@ class MainActivity : ComponentActivity() {
     // ---- Downloads & Transcription ----
 
     fun download(talk: Talk) = DownloadService.start(this, talk.id, force = true)
+    fun downloadMany(talks: List<Talk>) {
+        talks.forEach { t ->
+            if (!app.store.stateOf(t.id).downloaded) {
+                DownloadService.start(this, t.id, force = true)
+            }
+        }
+    }
     fun cancelDownload(talk: Talk) = DownloadService.cancel(this, talk.id)
 
     fun deleteFile(talk: Talk) {

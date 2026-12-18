@@ -154,6 +154,29 @@ fun Progress(fraction: Float, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun OfflineFilterBanner(offlineOnly: Boolean, onDisable: () -> Unit) {
+    if (!offlineOnly) return
+    val colors = LocalColors.current
+    if (colors.polished) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .noRippleClickable(onClick = onDisable)
+        ) {
+            Pill("✓ " + stringResource(R.string.offline_mode_banner), accent = true)
+        }
+    } else {
+        TextRow(
+            "✓ " + stringResource(R.string.offline_mode_banner),
+            size = LocalTypo.current.small,
+            onClick = onDisable,
+        )
+        Rule()
+    }
+}
+
+@Composable
 fun Hint(text: String) =
     Small(text, Modifier.padding(horizontal = rowPadH, vertical = 16.dp), maxLines = 6)
 
@@ -242,7 +265,25 @@ fun TalkRow(
                     }
                 }
                 if (!inverted) {
-                    Spacer(Modifier.width(14.dp))
+                    val live = DownloadService.Live
+                    val isDownloading = live.id == talk.id
+                    val isQueued = talk.id in live.waiting
+                    val isDownloaded = st?.downloaded == true
+                    Spacer(Modifier.width(10.dp))
+                    SoftDownloadDisc(
+                        downloaded = isDownloaded,
+                        downloading = isDownloading,
+                        queued = isQueued,
+                        percent = if (isDownloading) live.percent else 0,
+                        size = 36.dp,
+                    ) {
+                        when {
+                            isDownloading || isQueued -> activity.cancelDownload(talk)
+                            !isDownloaded -> activity.download(talk)
+                            else -> onLongPress()
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
                     SoftPlayDisc(
                         playing = isPlaying,
                         waiting = isWaiting,
@@ -301,9 +342,40 @@ fun TalkRow(
                 }
             }
         } else {
-            T(talk.title, color = fg, maxLines = 2, heading = false)
-            val status = talkStatus(talk, st, activity, withTeacher)
-            if (status.isNotBlank()) Small(status, color = dim, maxLines = 1)
+            val live = DownloadService.Live
+            val isDownloading = live.id == talk.id
+            val isQueued = talk.id in live.waiting
+            val isDownloaded = st?.downloaded == true
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T(talk.title, color = fg, maxLines = 2, heading = false)
+                    val status = talkStatus(talk, st, activity, withTeacher)
+                    if (status.isNotBlank()) Small(status, color = dim, maxLines = 1)
+                }
+                if (!inverted) {
+                    val dlGlyph = when {
+                        isDownloading -> "${live.percent}%"
+                        isQueued -> "…"
+                        isDownloaded -> "✓"
+                        else -> "↓"
+                    }
+                    T(
+                        dlGlyph,
+                        Modifier
+                            .padding(start = 10.dp)
+                            .noRippleClickable {
+                                when {
+                                    isDownloading || isQueued -> activity.cancelDownload(talk)
+                                    !isDownloaded -> activity.download(talk)
+                                    else -> onLongPress()
+                                }
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        size = LocalTypo.current.title,
+                        color = if (isDownloaded) colors.accent else dim,
+                    )
+                }
+            }
             if (notePreview && st != null && st.note.isNotBlank()) {
                 Small("✎ " + st.note.replace('\n', ' '), color = fg.copy(alpha = 0.8f), maxLines = 2)
             }

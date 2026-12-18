@@ -25,7 +25,16 @@
     <string name="view_retreats">ретриты и центры</string>
     <string name="view_favourites">избранное</string>
     <string name="view_collections">подборки</string>
-    <string name="view_downloaded">загруженные</string>
+    <string name="view_downloaded">офлайн</string>
+    <string name="tab_offline_short">офлайн</string>
+    <string name="offline_audio_tab">офлайн (%1$d)</string>
+    <string name="offline_transcribed_tab">тексты (%1$d)</string>
+    <string name="offline_only_mode">только скачанные</string>
+    <string name="offline_only_hint">нажмите ↓ у беседы для прослушивания без сети</string>
+    <string name="offline_mode_banner">офлайн-фильтр активен · показать все</string>
+    <string name="download_all_offline">скачать для прослушивания офлайн</string>
+    <string name="all_ready_offline">доступно офлайн</string>
+    <string name="teacher_photos_setting">портреты учителей</string>
     <string name="tab_retreats">ретриты</string>
     <string name="tab_centers">центры</string>
     <string name="hero_archive_title">Архив Dharma Seed</string>

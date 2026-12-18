@@ -25,7 +25,16 @@
     <string name="view_retreats">Retreats &amp; Zentren</string>
     <string name="view_favourites">Favoriten</string>
     <string name="view_collections">Sammlungen</string>
-    <string name="view_downloaded">heruntergeladen</string>
+    <string name="view_downloaded">Offline</string>
+    <string name="tab_offline_short">Offline</string>
+    <string name="offline_audio_tab">Offline (%1$d)</string>
+    <string name="offline_transcribed_tab">Texte (%1$d)</string>
+    <string name="offline_only_mode">nur Offline-Vorträge</string>
+    <string name="offline_only_hint">↓ bei einem Vortrag tippen, um offline zu hören</string>
+    <string name="offline_mode_banner">Offline-Filter aktiv · tippen für alle</string>
+    <string name="download_all_offline">für Offline-Hören herunterladen</string>
+    <string name="all_ready_offline">offline verfügbar</string>
+    <string name="teacher_photos_setting">Porträts der Lehrenden</string>
     <string name="tab_retreats">Retreats</string>
     <string name="tab_centers">Zentren</string>
     <string name="hero_archive_title">Dharma-Seed-Archiv</string>

@@ -25,7 +25,16 @@
     <string name="view_retreats">retiros y centros</string>
     <string name="view_favourites">favoritos</string>
     <string name="view_collections">colecciones</string>
-    <string name="view_downloaded">descargadas</string>
+    <string name="view_downloaded">sin conexión</string>
+    <string name="tab_offline_short">sin red</string>
+    <string name="offline_audio_tab">sin red (%1$d)</string>
+    <string name="offline_transcribed_tab">transcritas (%1$d)</string>
+    <string name="offline_only_mode">modo solo sin conexión</string>
+    <string name="offline_only_hint">toca ↓ en cualquier charla para escuchar sin red</string>
+    <string name="offline_mode_banner">filtro sin conexión · tocar para ver todo</string>
+    <string name="download_all_offline">descargar para escuchar sin conexión</string>
+    <string name="all_ready_offline">disponible sin conexión</string>
+    <string name="teacher_photos_setting">retratos de los maestros</string>
     <string name="tab_retreats">retiros</string>
     <string name="tab_centers">centros</string>
     <string name="hero_archive_title">Archivo Dharma Seed</string>

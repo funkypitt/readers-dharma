@@ -25,7 +25,16 @@
     <string name="view_retreats">retraites &amp; centres</string>
     <string name="view_favourites">favoris</string>
     <string name="view_collections">collections</string>
-    <string name="view_downloaded">téléchargées</string>
+    <string name="view_downloaded">hors ligne</string>
+    <string name="tab_offline_short">hors ligne</string>
+    <string name="offline_audio_tab">hors ligne (%1$d)</string>
+    <string name="offline_transcribed_tab">transcrites (%1$d)</string>
+    <string name="offline_only_mode">mode hors ligne uniquement</string>
+    <string name="offline_only_hint">touchez ↓ sur une causerie pour l\'écouter sans réseau</string>
+    <string name="offline_mode_banner">mode hors ligne actif · toucher pour tout afficher</string>
+    <string name="download_all_offline">télécharger pour écoute hors ligne</string>
+    <string name="all_ready_offline">disponible hors ligne</string>
+    <string name="teacher_photos_setting">portraits des enseignants</string>
     <string name="tab_retreats">retraites</string>
     <string name="tab_centers">centres</string>
     <string name="hero_archive_title">Archives Dharma Seed</string>

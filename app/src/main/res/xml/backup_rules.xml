@@ -3,5 +3,6 @@
     <exclude domain="file" path="models" />
     <exclude domain="file" path="vad" />
     <exclude domain="file" path="audio" />
+    <exclude domain="file" path="teacher_photos" />
     <exclude domain="database" path="dharmaseed.db" />
 </full-backup-content>
