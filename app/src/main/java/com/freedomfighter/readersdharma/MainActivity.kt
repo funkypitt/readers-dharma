@@ -2,7 +2,9 @@ package com.freedomfighter.readersdharma
 
 import android.Manifest
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -35,8 +38,11 @@ import com.freedomfighter.readersdharma.data.DharmaLink
 import com.freedomfighter.readersdharma.data.Epub
 import com.freedomfighter.readersdharma.data.Exports
 import com.freedomfighter.readersdharma.data.PlayState
+import com.freedomfighter.readersdharma.data.Prefs
+import com.freedomfighter.readersdharma.data.SharedSelection
 import com.freedomfighter.readersdharma.data.ShelfAccount
 import com.freedomfighter.readersdharma.data.Talk
+import com.freedomfighter.readersdharma.data.TalkCollection
 import com.freedomfighter.readersdharma.data.Transcripts
 import com.freedomfighter.readersdharma.data.autoDeletable
 import com.freedomfighter.readersdharma.data.parseDharmaLink
@@ -90,6 +96,9 @@ class MainActivity : ComponentActivity() {
     private var pendingPlay: Talk? = null
 
     var exported by mutableStateOf<Pair<String, String>?>(null)
+    var sharingSelection by mutableStateOf<Triple<String, String, List<Talk>>?>(null)
+    var incomingSelection by mutableStateOf<SharedSelection?>(null)
+    var clipboardSelectionChoice by mutableStateOf<SharedSelection?>(null)
 
     private data class PendingExport(
         val name: String,
@@ -99,7 +108,7 @@ class MainActivity : ComponentActivity() {
     )
 
     private var pendingExport: PendingExport? = null
-    private var pendingBatchExport: Pair<String?, List<Pair<Talk, File>>>? = null
+    private var pendingBatchExport: Pair<String?, List<Pair<Talk, File?>>>? = null
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -110,14 +119,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val writeSelectionDoc = registerForActivityResult(ActivityResultContracts.CreateDocument(Exports.BACKUP_MIME)) { uri ->
+        val p = pendingExport ?: return@registerForActivityResult
+        pendingExport = null
+        if (uri == null) return@registerForActivityResult
+        p.produceBytes?.let { saveAndOffer(uri, p.name, p.mime, it) }
+    }
+
     private val readBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         lifecycleScope.launch {
-            val restored = withContext(Dispatchers.IO) {
-                runCatching {
-                    Backup.parse(contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
-                }.getOrNull()
+            val raw = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrDefault("")
             }
+            val sel = SharedSelection.parseAny(raw)
+            if (sel != null) {
+                prepareIncomingSelection(sel)
+                return@launch
+            }
+            val restored = Backup.parse(raw)
             if (restored == null) {
                 toast(getString(R.string.settings_unreadable))
                 return@launch
@@ -125,6 +145,28 @@ class MainActivity : ComponentActivity() {
             app.prefs.importMap(restored.settings)
             withContext(Dispatchers.IO) { app.store.mergeFromBackup(restored.user) }
             toast(getString(R.string.settings_imported))
+        }
+    }
+
+    private val readSelectionDoc = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrDefault("")
+            }
+            val sel = SharedSelection.parseAny(raw)
+            if (sel != null) {
+                prepareIncomingSelection(sel)
+                return@launch
+            }
+            val restored = Backup.parse(raw)
+            if (restored != null) {
+                app.prefs.importMap(restored.settings)
+                withContext(Dispatchers.IO) { app.store.mergeFromBackup(restored.user) }
+                toast(getString(R.string.settings_imported))
+                return@launch
+            }
+            toast(getString(R.string.selection_unreadable))
         }
     }
 
@@ -183,13 +225,12 @@ class MainActivity : ComponentActivity() {
             )
         }
         lifecycleScope.launch {
-            val (written, folderShown) = withContext(Dispatchers.IO) {
+            val (written, folderShown, wasCancelled) = withContext(Dispatchers.IO) {
                 Exports.exportAudioBatchToTree(this@MainActivity, treeUri, batch.first, batch.second)
             }
-            if (written > 0) {
-                toast(resources.getQuantityString(R.plurals.exported_mp3_folder_done, written, written, folderShown))
-            } else {
-                toast(getString(R.string.write_failed))
+            when {
+                written > 0 -> toast(resources.getQuantityString(R.plurals.exported_mp3_folder_done, written, written, folderShown))
+                !wasCancelled -> toast(getString(R.string.write_failed))
             }
         }
     }
@@ -269,6 +310,86 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { exported = null },
                     )
                 }
+
+                sharingSelection?.let { (kind, rawName, talks) ->
+                    val cleanName = rawName.ifBlank {
+                        stringResource(if (kind == SharedSelection.KIND_FAVOURITES) R.string.shared_favourites_default else R.string.imported_collection_default)
+                    }
+                    val fileName = SharedSelection.fileName(kind, cleanName)
+                    TextMenu(
+                        "$cleanName · ${pluralStringResource(R.plurals.talks_n, talks.size, talks.size)}",
+                        listOf(
+                            MenuItem(
+                                stringResource(R.string.share_selection_message),
+                                secondary = stringResource(R.string.share_selection_message_sub),
+                            ) {
+                                shareSelectionAsMessage(kind, cleanName, talks)
+                            },
+                            MenuItem(
+                                stringResource(R.string.share_selection_file),
+                                secondary = fileName,
+                            ) {
+                                exportSelectionAsFile(kind, cleanName, talks)
+                            },
+                        ),
+                        onDismiss = { sharingSelection = null },
+                    )
+                }
+
+                clipboardSelectionChoice?.let { clipSel ->
+                    val label = clipSel.name.ifBlank {
+                        stringResource(if (clipSel.isFavourites) R.string.shared_favourites_default else R.string.imported_collection_default)
+                    }
+                    TextMenu(
+                        stringResource(R.string.import_selection),
+                        listOf(
+                            MenuItem(
+                                stringResource(R.string.import_from_clipboard),
+                                secondary = "$label · ${pluralStringResource(R.plurals.talks_n, clipSel.talkIds.size, clipSel.talkIds.size)}",
+                            ) {
+                                prepareIncomingSelection(clipSel)
+                            },
+                            MenuItem(
+                                stringResource(R.string.import_from_file),
+                                secondary = ".json",
+                            ) {
+                                runCatching { readSelectionDoc.launch(arrayOf("*/*")) }
+                            },
+                        ),
+                        onDismiss = { clipboardSelectionChoice = null },
+                    )
+                }
+
+                incomingSelection?.let { sel ->
+                    val colName = sel.name.ifBlank {
+                        stringResource(if (sel.isFavourites) R.string.shared_favourites_default else R.string.imported_collection_default)
+                    }
+                    val cnt = sel.talkIds.size
+                    TextMenu(
+                        "$colName · ${pluralStringResource(R.plurals.talks_n, cnt, cnt)}",
+                        listOf(
+                            MenuItem(
+                                stringResource(R.string.import_as_collection, colName),
+                                inverted = true,
+                            ) {
+                                val created = app.store.importCollection(colName, sel.talkIds)
+                                toast(resources.getQuantityString(R.plurals.imported_collection_done, cnt, colName, cnt))
+                                nav.home()
+                                app.prefs.setView(Prefs.VIEW_COLLECTIONS)
+                                nav.push(Screen.CollectionDetail(created.id))
+                            },
+                            MenuItem(
+                                stringResource(R.string.import_into_favourites),
+                            ) {
+                                app.store.importFavourites(sel.talkIds)
+                                toast(resources.getQuantityString(R.plurals.imported_favourites_done, cnt, cnt))
+                                nav.home()
+                                app.prefs.setView(Prefs.VIEW_FAVOURITES)
+                            },
+                        ),
+                        onDismiss = { incomingSelection = null },
+                    )
+                }
             }
         }
     }
@@ -302,8 +423,27 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         intent ?: return
         when (intent.action) {
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { openSharedText(it) }
-            Intent.ACTION_VIEW -> intent.dataString?.let { openSharedText(it) }
+            Intent.ACTION_SEND -> {
+                val txt = intent.getStringExtra(Intent.EXTRA_TEXT)
+                val stream = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                when {
+                    !txt.isNullOrBlank() -> openSharedText(txt)
+                    stream != null -> openSharedUri(stream)
+                }
+            }
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data
+                val dataStr = intent.dataString
+                when {
+                    uri != null && (uri.scheme == "content" || uri.scheme == "file") -> openSharedUri(uri)
+                    !dataStr.isNullOrBlank() -> openSharedText(dataStr)
+                }
+            }
             ACTION_OPEN_PLAYER -> {
                 nav.home()
                 val target = ui.mediaId.takeIf { it > 0 } ?: app.store.lastPlayedId()
@@ -314,7 +454,26 @@ class MainActivity : ComponentActivity() {
         intent.action = null
     }
 
+    private fun openSharedUri(uri: Uri) {
+        lifecycleScope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }.orEmpty() }.getOrDefault("")
+            }
+            val sel = SharedSelection.parseAny(raw)
+            if (sel != null) {
+                prepareIncomingSelection(sel)
+            } else {
+                toast(getString(R.string.selection_unreadable))
+            }
+        }
+    }
+
     fun openSharedText(raw: String) {
+        val sel = SharedSelection.parseAny(raw)
+        if (sel != null) {
+            prepareIncomingSelection(sel)
+            return
+        }
         when (val link = parseDharmaLink(raw)) {
             is DharmaLink.TalkLink -> nav.push(Screen.Player(link.id))
             is DharmaLink.TeacherLink -> nav.push(Screen.TeacherDetail(link.id))
@@ -325,6 +484,66 @@ class MainActivity : ComponentActivity() {
                     nav.searchQuery = q
                     nav.push(Screen.Search)
                 }
+            }
+        }
+    }
+
+    fun offerShareCollection(col: TalkCollection, talks: List<Talk>) {
+        if (talks.isEmpty()) return
+        sharingSelection = Triple(SharedSelection.KIND_COLLECTION, col.name, talks)
+    }
+
+    fun offerShareFavourites(talks: List<Talk>) {
+        if (talks.isEmpty()) return
+        sharingSelection = Triple(SharedSelection.KIND_FAVOURITES, getString(R.string.shared_favourites_default), talks)
+    }
+
+    private fun shareSelectionAsMessage(kind: String, name: String, talks: List<Talk>) {
+        val cntLine = resources.getQuantityString(R.plurals.talks_n, talks.size, talks.size)
+        val header = "$name ($cntLine · Dharma Seed)"
+        val body = SharedSelection.exportMessage(
+            headerLine = header,
+            importLinePrefix = getString(R.string.shared_selection_import_line),
+            kind = kind,
+            name = name,
+            talks = talks,
+        )
+        Exports.shareText(this, name, body, name)
+    }
+
+    private fun exportSelectionAsFile(kind: String, name: String, talks: List<Talk>) {
+        val fileName = SharedSelection.fileName(kind, name)
+        pendingExport = PendingExport(
+            name = fileName,
+            mime = Exports.BACKUP_MIME,
+            produceBytes = { SharedSelection.exportJson(kind, name, talks).toByteArray(Charsets.UTF_8) },
+        )
+        runCatching { writeSelectionDoc.launch(fileName) }
+    }
+
+    fun beginImportSelection() {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clipText = runCatching {
+            cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        }.getOrDefault("")
+        val clipSel = SharedSelection.parseAny(clipText)
+        if (clipSel != null) {
+            clipboardSelectionChoice = clipSel
+        } else {
+            runCatching { readSelectionDoc.launch(arrayOf("*/*")) }
+        }
+    }
+
+    private fun prepareIncomingSelection(raw: SharedSelection) {
+        lifecycleScope.launch {
+            val validIds = withContext(Dispatchers.IO) {
+                val found = app.catalog.talksByIds(raw.talkIds)
+                raw.talkIds.filter { it in found }
+            }
+            if (validIds.isEmpty()) {
+                toast(getString(R.string.selection_unreadable))
+            } else {
+                incomingSelection = raw.copy(talkIds = validIds)
             }
         }
     }
@@ -405,15 +624,17 @@ class MainActivity : ComponentActivity() {
     }
 
     fun exportTalksFolder(subfolderName: String?, talks: List<Talk>) {
-        val ready = talks.mapNotNull { t ->
-            val st = app.store.stateOf(t.id)
-            if (st.downloaded) {
-                val f = File(st.localPath)
-                if (f.isFile) t to f else null
-            } else null
+        if (Exports.FolderExportLive.running) {
+            Exports.FolderExportLive.cancel()
+            return
         }
-        if (ready.isEmpty()) return
-        pendingBatchExport = subfolderName to ready
+        if (talks.isEmpty()) return
+        val items = talks.map { t ->
+            val st = app.store.stateOf(t.id)
+            val localFile = if (st.downloaded) File(st.localPath).takeIf { it.isFile } else null
+            t to localFile
+        }
+        pendingBatchExport = subfolderName to items
         runCatching { writeMp3Folder.launch(null) }
     }
 

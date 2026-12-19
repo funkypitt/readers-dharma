@@ -187,6 +187,26 @@
     <string name="share_audio_file">compartir archivo de audio…</string>
     <string name="export_folder_mp3">exportar MP3 a una carpeta local…</string>
     <string name="retreat_apps_hint">para Retreat Player, Retreat Timer o reproductor local</string>
+    <string name="retreat_apps_direct_hint">%1$d MP3 descargados en la carpeta · Retreat Player / Timer</string>
+    <string name="retreat_apps_mixed_hint">%1$d sin conexión + %2$d al exportar · Retreat Player / Timer</string>
+    <string name="export_folder_progress">exportando MP3 %1$d / %2$d (%3$d %%)…</string>
+    <string name="dana_pill_top">apoyar · dāna ↗</string>
+    <string name="share_collection">compartir esta colección…</string>
+    <string name="share_favourites">compartir mis favoritos…</string>
+    <string name="share_for_users_hint">por mensaje, enlace o archivo para otro usuario de la app</string>
+    <string name="import_selection">importar colección o favoritos compartidos…</string>
+    <string name="import_selection_hint">desde un mensaje/enlace copiado o archivo .json</string>
+    <string name="share_selection_message">compartir como mensaje y enlace…</string>
+    <string name="share_selection_message_sub">para Signal, WhatsApp, Telegram, SMS o correo</string>
+    <string name="share_selection_file">guardar y compartir archivo (.json)…</string>
+    <string name="import_from_clipboard">pegar la selección copiada</string>
+    <string name="import_from_file">elegir un archivo…</string>
+    <string name="import_as_collection">importar como colección «%1$s»</string>
+    <string name="import_into_favourites">añadir directamente a mis favoritos (★)</string>
+    <string name="shared_favourites_default">Favoritos compartidos</string>
+    <string name="imported_collection_default">Colección compartida</string>
+    <string name="shared_selection_import_line">Abrir en Reader\'s Dharma:</string>
+    <string name="selection_unreadable">no se encontró ninguna colección o favoritos en ese archivo</string>
     <string name="uninterrupted_playback">escucha ininterrumpida (retiro)</string>
     <string name="uninterrupted_playback_hint">las notificaciones nunca cortan la voz; activo, ignora otras apps salvo llamadas</string>
     <string name="read_on">leer más…</string>
@@ -357,5 +377,13 @@
     <plurals name="retreat_apps_count_hint">
         <item quantity="one">%d MP3 listo · para Retreat Player / Retreat Timer</item>
         <item quantity="other">%d MP3 listos · para Retreat Player / Retreat Timer</item>
+    </plurals>
+    <plurals name="imported_collection_done">
+        <item quantity="one">colección «%1$s» importada (%2$d charla)</item>
+        <item quantity="other">colección «%1$s» importada (%2$d charlas)</item>
+    </plurals>
+    <plurals name="imported_favourites_done">
+        <item quantity="one">%1$d charla añadida a favoritos</item>
+        <item quantity="other">%1$d charlas añadidas a favoritos</item>
     </plurals>
 </resources>

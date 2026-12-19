@@ -188,6 +188,26 @@
     <string name="share_audio_file">share audio file…</string>
     <string name="export_folder_mp3">export MP3s to a local folder…</string>
     <string name="retreat_apps_hint">for Retreat Player, Retreat Timer or any local player</string>
+    <string name="retreat_apps_direct_hint">%1$d MP3 downloaded directly to folder · Retreat Player / Timer</string>
+    <string name="retreat_apps_mixed_hint">%1$d offline + %2$d downloaded on export · Retreat Player / Timer</string>
+    <string name="export_folder_progress">exporting MP3 %1$d / %2$d (%3$d%%)…</string>
+    <string name="dana_pill_top">support · dāna ↗</string>
+    <string name="share_collection">share this collection…</string>
+    <string name="share_favourites">share my favourites…</string>
+    <string name="share_for_users_hint">message, link or file for another Reader\'s Dharma user</string>
+    <string name="import_selection">import a shared collection or favourites…</string>
+    <string name="import_selection_hint">from a copied message/link or a .json file</string>
+    <string name="share_selection_message">share as message &amp; link…</string>
+    <string name="share_selection_message_sub">for Signal, WhatsApp, Telegram, SMS or e-mail</string>
+    <string name="share_selection_file">save &amp; share as file (.json)…</string>
+    <string name="import_from_clipboard">paste copied selection</string>
+    <string name="import_from_file">choose a file…</string>
+    <string name="import_as_collection">import as collection \"%1$s\"</string>
+    <string name="import_into_favourites">add directly to my favourites (★)</string>
+    <string name="shared_favourites_default">Shared favourites</string>
+    <string name="imported_collection_default">Shared collection</string>
+    <string name="shared_selection_import_line">Open in Reader\'s Dharma:</string>
+    <string name="selection_unreadable">no shared collection or favourites found in that file</string>
     <string name="uninterrupted_playback">uninterrupted playback (retreat)</string>
     <string name="uninterrupted_playback_hint">notifications never cut audio; when on, blocks other apps too except calls</string>
     <string name="read_on">read on…</string>
@@ -358,5 +378,13 @@
     <plurals name="retreat_apps_count_hint">
         <item quantity="one">%d MP3 ready · for Retreat Player / Retreat Timer</item>
         <item quantity="other">%d MP3 ready · for Retreat Player / Retreat Timer</item>
+    </plurals>
+    <plurals name="imported_collection_done">
+        <item quantity="one">collection \"%1$s\" imported (%2$d talk)</item>
+        <item quantity="other">collection \"%1$s\" imported (%2$d talks)</item>
+    </plurals>
+    <plurals name="imported_favourites_done">
+        <item quantity="one">%1$d talk added to favourites</item>
+        <item quantity="other">%1$d talks added to favourites</item>
     </plurals>
 </resources>

@@ -406,10 +406,25 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
                                 else confirmBatchDownload = true
                             }
                         }
-                        if (readyOfflineCount > 0) {
+                        val expLive = Exports.FolderExportLive
+                        val exportSub = when {
+                            missingOffline.isEmpty() ->
+                                pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount)
+                            readyOfflineCount == 0 ->
+                                stringResource(R.string.retreat_apps_direct_hint, talks.size)
+                            else ->
+                                stringResource(R.string.retreat_apps_mixed_hint, readyOfflineCount, missingOffline.size)
+                        }
+                        if (expLive.running) {
+                            TextRow(
+                                stringResource(R.string.export_folder_progress, expLive.current, expLive.total, expLive.percent),
+                                secondary = stringResource(R.string.stop_download),
+                                size = typo.title,
+                            ) { Exports.FolderExportLive.cancel() }
+                        } else {
                             TextRow(
                                 "↗ " + stringResource(R.string.export_folder_mp3),
-                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                                secondary = exportSub,
                                 size = typo.title,
                             ) { activity.exportTalksFolder(r.name, talks) }
                         }
@@ -636,6 +651,11 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
                     item { Hint(stringResource(R.string.empty_collection_detail)) }
                 } else {
                     item(key = "col_offline") {
+                        TextRow(
+                            "↗ " + stringResource(R.string.share_collection),
+                            secondary = stringResource(R.string.share_for_users_hint),
+                            size = typo.title,
+                        ) { activity.offerShareCollection(col, talks) }
                         if (missingOffline.isEmpty()) {
                             TextRow("✓ " + stringResource(R.string.all_ready_offline), size = typo.title)
                         } else {
@@ -648,10 +668,25 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
                                 else confirmBatchDownload = true
                             }
                         }
-                        if (readyOfflineCount > 0) {
+                        val expLive = Exports.FolderExportLive
+                        val exportSub = when {
+                            missingOffline.isEmpty() ->
+                                pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount)
+                            readyOfflineCount == 0 ->
+                                stringResource(R.string.retreat_apps_direct_hint, talks.size)
+                            else ->
+                                stringResource(R.string.retreat_apps_mixed_hint, readyOfflineCount, missingOffline.size)
+                        }
+                        if (expLive.running) {
+                            TextRow(
+                                stringResource(R.string.export_folder_progress, expLive.current, expLive.total, expLive.percent),
+                                secondary = stringResource(R.string.stop_download),
+                                size = typo.title,
+                            ) { Exports.FolderExportLive.cancel() }
+                        } else {
                             TextRow(
                                 "↗ " + stringResource(R.string.export_folder_mp3),
-                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                                secondary = exportSub,
                                 size = typo.title,
                             ) { activity.exportTalksFolder(col.name, talks) }
                         }
@@ -690,11 +725,25 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
             TextMenu(
                 col.name,
                 buildList {
-                    if (readyOfflineCount > 0) {
+                    if (talks.isNotEmpty()) {
+                        add(
+                            MenuItem(
+                                stringResource(R.string.share_collection),
+                                secondary = stringResource(R.string.share_for_users_hint),
+                            ) { activity.offerShareCollection(col, talks) }
+                        )
+                        val exportSub = when {
+                            missingOffline.isEmpty() ->
+                                pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount)
+                            readyOfflineCount == 0 ->
+                                stringResource(R.string.retreat_apps_direct_hint, talks.size)
+                            else ->
+                                stringResource(R.string.retreat_apps_mixed_hint, readyOfflineCount, missingOffline.size)
+                        }
                         add(
                             MenuItem(
                                 stringResource(R.string.export_folder_mp3),
-                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                                secondary = exportSub,
                             ) { activity.exportTalksFolder(col.name, talks) }
                         )
                     }

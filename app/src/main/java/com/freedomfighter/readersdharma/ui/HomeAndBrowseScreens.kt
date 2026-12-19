@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -257,8 +259,18 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                         }
                                         append("  ▾")
                                     }
-                                    Box(Modifier.noRippleClickable { langMenu = true }) {
-                                        Pill(langPillText, accent = settings.langFilter != 0)
+                                    @OptIn(ExperimentalLayoutApi::class)
+                                    FlowRow(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(Modifier.noRippleClickable { langMenu = true }) {
+                                            Pill(langPillText, accent = settings.langFilter != 0)
+                                        }
+                                        Box(Modifier.noRippleClickable { activity.openExternalUrl(DHARMASEED_DONATION_URL) }) {
+                                            Pill(stringResource(R.string.dana_pill_top))
+                                        }
                                     }
                                 }
                             }
@@ -333,6 +345,11 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                     stringResource(R.string.setting_line, stringResource(R.string.filter_language), minLangName),
                                     size = typo.title,
                                 ) { langMenu = true }
+                                TextRow(
+                                    stringResource(R.string.dana_dharmaseed),
+                                    secondary = stringResource(R.string.dana_dharmaseed_hint),
+                                    size = typo.title,
+                                ) { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
                                 Rule(Modifier.padding(vertical = 4.dp))
                             }
                         }
@@ -393,15 +410,6 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                             ) {
                                 nav.push(Screen.ThemeDetail(themeKey = th.key))
                             }
-                        }
-
-                        item(key = "dana_footer") {
-                            Rule(Modifier.padding(vertical = 8.dp))
-                            TextRow(
-                                stringResource(R.string.dana_dharmaseed),
-                                secondary = stringResource(R.string.dana_dharmaseed_hint),
-                                size = typo.title,
-                            ) { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
                         }
                     }
                 }
@@ -565,6 +573,21 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         state = nav.listState("favourites"),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                     ) {
+                        item(key = "fav_share_import") {
+                            if (favTalks.isNotEmpty()) {
+                                TextRow(
+                                    "↗ " + stringResource(R.string.share_favourites),
+                                    secondary = stringResource(R.string.share_for_users_hint),
+                                    size = typo.title,
+                                ) { activity.offerShareFavourites(favTalks) }
+                            }
+                            TextRow(
+                                "↓ " + stringResource(R.string.import_selection),
+                                secondary = stringResource(R.string.import_selection_hint),
+                                size = typo.title,
+                            ) { activity.beginImportSelection() }
+                            Rule(Modifier.padding(vertical = 4.dp))
+                        }
                         if (favTalks.isEmpty()) {
                             item { Hint(stringResource(R.string.empty_favourites)) }
                         }
@@ -593,6 +616,11 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                             TextRow("+ " + stringResource(R.string.new_collection), size = typo.title) {
                                 creatingCollection = true
                             }
+                            TextRow(
+                                "↓ " + stringResource(R.string.import_selection),
+                                secondary = stringResource(R.string.import_selection_hint),
+                                size = typo.title,
+                            ) { activity.beginImportSelection() }
                         }
                         if (notedCount > 0) {
                             item(key = "notes_virtual") {
@@ -695,11 +723,20 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                 size = typo.title,
                             ) { app.prefs.setOfflineOnly(!settings.offlineOnly) }
                             if (!nav.showTranscribedInDownloads && dlTalks.isNotEmpty()) {
-                                TextRow(
-                                    "↗ " + stringResource(R.string.export_folder_mp3),
-                                    secondary = stringResource(R.string.retreat_apps_hint),
-                                    size = typo.title,
-                                ) { activity.exportTalksFolder(activity.getString(R.string.app_name), dlTalks) }
+                                val expLive = Exports.FolderExportLive
+                                if (expLive.running) {
+                                    TextRow(
+                                        stringResource(R.string.export_folder_progress, expLive.current, expLive.total, expLive.percent),
+                                        secondary = stringResource(R.string.stop_download),
+                                        size = typo.title,
+                                    ) { Exports.FolderExportLive.cancel() }
+                                } else {
+                                    TextRow(
+                                        "↗ " + stringResource(R.string.export_folder_mp3),
+                                        secondary = stringResource(R.string.retreat_apps_hint),
+                                        size = typo.title,
+                                    ) { activity.exportTalksFolder(activity.getString(R.string.app_name), dlTalks) }
+                                }
                             }
                             Rule(Modifier.padding(vertical = 4.dp))
                         }
@@ -830,10 +867,24 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
         collectionMenu?.let { col ->
             TextMenu(
                 col.name,
-                listOf(
-                    MenuItem(stringResource(R.string.rename_collection)) { renamingCollection = col },
-                    MenuItem(stringResource(R.string.delete_collection)) { app.store.deleteCollection(col.id) },
-                ),
+                buildList {
+                    if (col.talkIds.isNotEmpty()) {
+                        add(
+                            MenuItem(
+                                stringResource(R.string.share_collection),
+                                secondary = stringResource(R.string.share_for_users_hint),
+                            ) {
+                                scope.launch {
+                                    val byId = withContext(Dispatchers.IO) { app.catalog.talksByIds(col.talkIds) }
+                                    val ordered = col.talkIds.mapNotNull { byId[it] }
+                                    activity.offerShareCollection(col, ordered)
+                                }
+                            }
+                        )
+                    }
+                    add(MenuItem(stringResource(R.string.rename_collection)) { renamingCollection = col })
+                    add(MenuItem(stringResource(R.string.delete_collection)) { app.store.deleteCollection(col.id) })
+                },
                 onDismiss = { collectionMenu = null },
             )
         }

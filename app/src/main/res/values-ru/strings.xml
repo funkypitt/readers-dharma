@@ -187,6 +187,26 @@
     <string name="share_audio_file">поделиться аудиофайлом…</string>
     <string name="export_folder_mp3">экспортировать MP3 в локальную папку…</string>
     <string name="retreat_apps_hint">для Retreat Player, Retreat Timer или локального плеера</string>
+    <string name="retreat_apps_direct_hint">загрузка %1$d MP3 прямо в папку · Retreat Player / Timer</string>
+    <string name="retreat_apps_mixed_hint">%1$d офлайн + %2$d загрузится в папку · Retreat Player / Timer</string>
+    <string name="export_folder_progress">экспорт MP3 %1$d / %2$d (%3$d %%)…</string>
+    <string name="dana_pill_top">поддержать · dāna ↗</string>
+    <string name="share_collection">поделиться этой подборкой…</string>
+    <string name="share_favourites">поделиться избранным…</string>
+    <string name="share_for_users_hint">сообщением, ссылкой или файлом для другого пользователя</string>
+    <string name="import_selection">импортировать подборку или избранное…</string>
+    <string name="import_selection_hint">из скопированного сообщения/ссылки или файла .json</string>
+    <string name="share_selection_message">поделиться сообщением и ссылкой…</string>
+    <string name="share_selection_message_sub">для Signal, WhatsApp, Telegram, SMS или почты</string>
+    <string name="share_selection_file">сохранить и отправить файл (.json)…</string>
+    <string name="import_from_clipboard">вставить скопированную подборку</string>
+    <string name="import_from_file">выбрать файл…</string>
+    <string name="import_as_collection">импортировать как подборку «%1$s»</string>
+    <string name="import_into_favourites">добавить прямо в моё избранное (★)</string>
+    <string name="shared_favourites_default">Общее избранное</string>
+    <string name="imported_collection_default">Общая подборка</string>
+    <string name="shared_selection_import_line">Открыть в Reader\'s Dharma:</string>
+    <string name="selection_unreadable">в этом файле не найдено подборки или избранного</string>
     <string name="uninterrupted_playback">непрерывное воспроизведение (ретрит)</string>
     <string name="uninterrupted_playback_hint">уведомления никогда не прерывают звук; если включено, блокирует и другие приложения кроме звонков</string>
     <string name="read_on">читать далее…</string>
@@ -369,5 +389,17 @@
         <item quantity="few">готовы %d MP3 · для Retreat Player / Retreat Timer</item>
         <item quantity="many">готово %d MP3 · для Retreat Player / Retreat Timer</item>
         <item quantity="other">готово %d MP3 · для Retreat Player / Retreat Timer</item>
+    </plurals>
+    <plurals name="imported_collection_done">
+        <item quantity="one">подборка «%1$s» импортирована (%2$d беседа)</item>
+        <item quantity="few">подборка «%1$s» импортирована (%2$d беседы)</item>
+        <item quantity="many">подборка «%1$s» импортирована (%2$d бесед)</item>
+        <item quantity="other">подборка «%1$s» импортирована (%2$d бесед)</item>
+    </plurals>
+    <plurals name="imported_favourites_done">
+        <item quantity="one">%1$d беседа добавлена в избранное</item>
+        <item quantity="few">%1$d беседы добавлены в избранное</item>
+        <item quantity="many">%1$d бесед добавлено в избранное</item>
+        <item quantity="other">%1$d бесед добавлено в избранное</item>
     </plurals>
 </resources>

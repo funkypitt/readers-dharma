@@ -169,6 +169,53 @@ class UserStore(private val context: Context) {
         save()
     }
 
+    /**
+     * Imports an ordered list of [talkIds] into a collection named [name] (creating it or merging
+     * missing talks at the end of an existing collection with the same name) and returns it.
+     */
+    @Synchronized
+    fun importCollection(name: String, talkIds: List<Int>): TalkCollection {
+        val cleanName = name.trim().ifEmpty { "Collection" }
+        val cleanIds = talkIds.filter { it > 0 }.distinct()
+        val existing = _collections.value.firstOrNull { it.name.equals(cleanName, ignoreCase = true) }
+        if (existing != null) {
+            val merged = (existing.talkIds + cleanIds).distinct()
+            val updated = existing.copy(talkIds = merged)
+            _collections.value = _collections.value.map { if (it.id == existing.id) updated else it }
+            save()
+            return updated
+        }
+        val created = TalkCollection(
+            id = UUID.randomUUID().toString().take(12),
+            name = cleanName,
+            talkIds = cleanIds,
+        )
+        _collections.value = listOf(created) + _collections.value
+        save()
+        return created
+    }
+
+    /** Stars all [talkIds] into the listener's own Favourites, returning how many were newly added. */
+    @Synchronized
+    fun importFavourites(talkIds: List<Int>): Int {
+        val cleanIds = talkIds.filter { it > 0 }.distinct()
+        if (cleanIds.isEmpty()) return 0
+        val map = HashMap(_states.value)
+        var added = 0
+        for (id in cleanIds) {
+            val cur = map[id] ?: TalkState(id = id)
+            if (!cur.starred) {
+                map[id] = cur.copy(starred = true)
+                added++
+            }
+        }
+        if (added > 0) {
+            _states.value = map
+            save()
+        }
+        return added
+    }
+
     // ---- Followed teachers ----
 
     @Synchronized

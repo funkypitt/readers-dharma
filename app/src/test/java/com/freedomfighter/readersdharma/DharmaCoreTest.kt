@@ -7,6 +7,7 @@ import com.freedomfighter.readersdharma.data.DharmaLink
 import com.freedomfighter.readersdharma.data.Epub
 import com.freedomfighter.readersdharma.data.Exports
 import com.freedomfighter.readersdharma.data.QueryParser
+import com.freedomfighter.readersdharma.data.SharedSelection
 import com.freedomfighter.readersdharma.data.ShelfAccount
 import com.freedomfighter.readersdharma.data.Talk
 import com.freedomfighter.readersdharma.data.TalkState
@@ -166,5 +167,47 @@ class DharmaCoreTest {
     fun cleanHumanFileNamePreservesOrderedRetreatPlayerTitles() {
         val cleaned = Exports.cleanHumanFileName("01 - Pascal Auclair — Changement d'allégeance / conscience?")
         assertEquals("01 - Pascal Auclair — Changement d'allégeance conscience", cleaned)
+    }
+
+    @Test
+    fun sharedSelectionRoundTripsJsonMessageLinkAndPlainUrls() {
+        val talks = listOf(
+            Talk(id = 68512, title = "Autour de Nibbana", teacherName = "Stephen Batchelor", recDate = "2021-10-13"),
+            Talk(id = 91204, title = "Mettre fin à la confusion", teacherName = "Pascal Auclair", recDate = "2026-02-13"),
+        )
+        assertEquals(
+            "readers-dharma-collection-retraite-nibbana.json",
+            SharedSelection.fileName(SharedSelection.KIND_COLLECTION, "Retraite Nibbāna !"),
+        )
+        assertEquals(
+            "readers-dharma-favourites.json",
+            SharedSelection.fileName(SharedSelection.KIND_FAVOURITES, "Favoris"),
+        )
+
+        val json = SharedSelection.exportJson(SharedSelection.KIND_COLLECTION, "Retraite Nibbāna", talks)
+        val fromJson = SharedSelection.parseAny(json)
+        assertNotNull(fromJson)
+        assertEquals("Retraite Nibbāna", fromJson!!.name)
+        assertEquals(listOf(68512, 91204), fromJson.talkIds)
+        assertFalse(fromJson.isFavourites)
+
+        val msg = SharedSelection.exportMessage(
+            headerLine = "Favoris partagés (2 causeries · Dharma Seed)",
+            importLinePrefix = "Ouvrir dans Reader's Dharma :",
+            kind = SharedSelection.KIND_FAVOURITES,
+            name = "Favoris partagés",
+            talks = talks,
+        )
+        val fromMsg = SharedSelection.parseAny(msg)
+        assertNotNull(fromMsg)
+        assertTrue(fromMsg!!.isFavourites)
+        assertEquals("Favoris partagés", fromMsg.name)
+        assertEquals(listOf(68512, 91204), fromMsg.talkIds)
+
+        val rawList = "Voici « Assises d'hiver » :\nhttps://dharmaseed.org/talks/68512/\nhttps://dharmaseed.org/talks/91204/"
+        val fromRaw = SharedSelection.parseAny(rawList)
+        assertNotNull(fromRaw)
+        assertEquals("Assises d'hiver", fromRaw!!.name)
+        assertEquals(listOf(68512, 91204), fromRaw.talkIds)
     }
 }

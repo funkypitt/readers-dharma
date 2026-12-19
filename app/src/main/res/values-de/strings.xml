@@ -187,6 +187,26 @@
     <string name="share_audio_file">Audiodatei teilen…</string>
     <string name="export_folder_mp3">MP3s in lokalen Ordner exportieren…</string>
     <string name="retreat_apps_hint">für Retreat Player, Retreat Timer oder lokale Player</string>
+    <string name="retreat_apps_direct_hint">%1$d MP3 direkt in Ordner geladen · Retreat Player / Timer</string>
+    <string name="retreat_apps_mixed_hint">%1$d offline + %2$d beim Export geladen · Retreat Player / Timer</string>
+    <string name="export_folder_progress">MP3-Export %1$d / %2$d (%3$d %%)…</string>
+    <string name="dana_pill_top">unterstützen · dāna ↗</string>
+    <string name="share_collection">diese Sammlung teilen…</string>
+    <string name="share_favourites">meine Favoriten teilen…</string>
+    <string name="share_for_users_hint">als Nachricht, Link oder Datei für andere App-Nutzer</string>
+    <string name="import_selection">geteilte Sammlung oder Favoriten importieren…</string>
+    <string name="import_selection_hint">aus kopierter Nachricht/Link oder .json-Datei</string>
+    <string name="share_selection_message">als Nachricht &amp; Link teilen…</string>
+    <string name="share_selection_message_sub">für Signal, WhatsApp, Telegram, SMS oder E-Mail</string>
+    <string name="share_selection_file">als Datei speichern &amp; teilen (.json)…</string>
+    <string name="import_from_clipboard">kopierte Auswahl einfügen</string>
+    <string name="import_from_file">Datei auswählen…</string>
+    <string name="import_as_collection">als Sammlung „%1$s“ importieren</string>
+    <string name="import_into_favourites">direkt zu meinen Favoriten hinzufügen (★)</string>
+    <string name="shared_favourites_default">Geteilte Favoriten</string>
+    <string name="imported_collection_default">Geteilte Sammlung</string>
+    <string name="shared_selection_import_line">In Reader\'s Dharma öffnen:</string>
+    <string name="selection_unreadable">keine geteilte Sammlung oder Favoriten in dieser Datei erkannt</string>
     <string name="uninterrupted_playback">unterbrechungsfreie Wiedergabe (Retreat)</string>
     <string name="uninterrupted_playback_hint">Benachrichtigungen unterbrechen nie; wenn aktiv, blockiert es auch andere Apps außer Anrufen</string>
     <string name="read_on">weiterlesen…</string>
@@ -357,5 +377,13 @@
     <plurals name="retreat_apps_count_hint">
         <item quantity="one">%d MP3 bereit · für Retreat Player / Retreat Timer</item>
         <item quantity="other">%d MP3 bereit · für Retreat Player / Retreat Timer</item>
+    </plurals>
+    <plurals name="imported_collection_done">
+        <item quantity="one">Sammlung „%1$s“ importiert (%2$d Vortrag)</item>
+        <item quantity="other">Sammlung „%1$s“ importiert (%2$d Vorträge)</item>
+    </plurals>
+    <plurals name="imported_favourites_done">
+        <item quantity="one">%1$d Vortrag zu Favoriten hinzugefügt</item>
+        <item quantity="other">%1$d Vorträge zu Favoriten hinzugefügt</item>
     </plurals>
 </resources>
