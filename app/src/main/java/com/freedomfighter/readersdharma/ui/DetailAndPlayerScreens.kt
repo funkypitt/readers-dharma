@@ -102,6 +102,8 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
     var groupByRetreat by remember(teacherId) { mutableStateOf(true) }
     var bioUnfolded by remember(teacherId) { mutableStateOf(false) }
     var bioOverflows by remember(teacherId) { mutableStateOf(false) }
+    var teacherLangMenu by remember { mutableStateOf(false) }
+    var teacherLangFilter by remember(teacherId) { mutableIntStateOf(settings.langFilter) }
     var rowMenuTalk by remember { mutableStateOf<Talk?>(null) }
     var pickCollectionTalkId by remember { mutableStateOf<Int?>(null) }
     var editNoteTalkId by remember { mutableStateOf<Int?>(null) }
@@ -111,10 +113,17 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
     val teacher by produceState<Teacher?>(null, teacherId, catalogVersion) {
         value = withContext(Dispatchers.IO) { app.catalog.teacher(teacherId) }
     }
+    val teacherLangCounts by produceState<Map<Int, Int>>(emptyMap(), teacherId, catalogVersion) {
+        val counts = withContext(Dispatchers.IO) { app.catalog.teacherLanguageCounts(teacherId) }
+        if (teacherLangFilter != 0 && (counts[teacherLangFilter] ?: 0) == 0) {
+            teacherLangFilter = 0
+        }
+        value = counts
+    }
     val states by app.store.states.collectAsState()
     val offlineIds = remember(states) { app.store.downloadedIds().toSet() }
-    val rawTalks by produceState<List<Talk>>(emptyList(), teacherId, query, settings.hideShort, catalogVersion) {
-        value = withContext(Dispatchers.IO) { app.catalog.talksOfTeacher(teacherId, query, settings.hideShort) }
+    val rawTalks by produceState<List<Talk>>(emptyList(), teacherId, query, settings.hideShort, teacherLangFilter, catalogVersion) {
+        value = withContext(Dispatchers.IO) { app.catalog.talksOfTeacher(teacherId, query, settings.hideShort, teacherLangFilter) }
     }
     val talks = remember(rawTalks, settings.offlineOnly, offlineIds) {
         if (settings.offlineOnly) rawTalks.filter { it.id in offlineIds } else rawTalks
@@ -228,15 +237,35 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
                         placeholder = stringResource(R.string.search_in_teacher_hint),
                     )
                     Rule()
-                    if (talks.size > 8 && query.isBlank()) {
-                        TextRow(
-                            stringResource(
-                                R.string.setting_line,
-                                stringResource(R.string.presentation),
-                                stringResource(if (groupByRetreat && groups.isNotEmpty()) R.string.by_retreat else R.string.by_date),
-                            ),
-                            size = typo.title,
-                        ) { groupByRetreat = !groupByRetreat }
+                    val multiLang = teacherLangCounts.keys.count { it != 0 } > 1 || teacherLangFilter != 0
+                    val showGroupToggle = talks.size > 8 && query.isBlank()
+                    if (multiLang || showGroupToggle) {
+                        val tLangName = if (teacherLangFilter == 0) stringResource(R.string.lang_all)
+                        else DharmaLanguages.FILTERS.firstOrNull { it.id == teacherLangFilter }?.name.orEmpty().ifBlank { stringResource(R.string.lang_all) }
+                        Row(Modifier.fillMaxWidth()) {
+                            if (multiLang) {
+                                Box(Modifier.weight(1f)) {
+                                    Side(end = !showGroupToggle) {
+                                        TextRow(
+                                            tLangName,
+                                            secondary = stringResource(R.string.filter_language),
+                                            size = typo.title,
+                                        ) { teacherLangMenu = true }
+                                    }
+                                }
+                            }
+                            if (showGroupToggle) {
+                                Box(Modifier.weight(1f)) {
+                                    Side(start = !multiLang, end = true) {
+                                        TextRow(
+                                            stringResource(if (groupByRetreat && groups.isNotEmpty()) R.string.by_retreat else R.string.by_date),
+                                            secondary = stringResource(R.string.presentation),
+                                            size = typo.title,
+                                        ) { groupByRetreat = !groupByRetreat }
+                                    }
+                                }
+                            }
+                        }
                         Rule()
                     }
                 }
@@ -282,6 +311,16 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
             }
             NowPlayingBar(app, activity, nav, onLongPress = { rowMenuTalk = it })
             Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+        }
+
+        if (teacherLangMenu) {
+            LanguageFilterMenu(
+                current = teacherLangFilter,
+                onPick = { teacherLangFilter = it },
+                onDismiss = { teacherLangMenu = false },
+                counts = teacherLangCounts,
+                onlyAvailable = true,
+            )
         }
 
         rowMenuTalk?.let { t ->
@@ -330,6 +369,7 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
     }
     val r = retreat ?: return
     val missingOffline = remember(talks, states) { talks.filter { states[it.id]?.downloaded != true } }
+    val readyOfflineCount = remember(talks, states) { talks.count { states[it.id]?.downloaded == true } }
 
     Page {
         Column(Modifier.fillMaxSize()) {
@@ -365,6 +405,13 @@ fun RetreatScreen(nav: Nav, app: App, activity: MainActivity, retreatId: Int) {
                                 if (missingOffline.size == 1) activity.downloadMany(missingOffline)
                                 else confirmBatchDownload = true
                             }
+                        }
+                        if (readyOfflineCount > 0) {
+                            TextRow(
+                                "↗ " + stringResource(R.string.export_folder_mp3),
+                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                                size = typo.title,
+                            ) { activity.exportTalksFolder(r.name, talks) }
                         }
                     }
                     if (r.description.isNotBlank()) {
@@ -570,6 +617,7 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
         }
     }
     val missingOffline = remember(talks, states) { talks.filter { states[it.id]?.downloaded != true } }
+    val readyOfflineCount = remember(talks, states) { talks.count { states[it.id]?.downloaded == true } }
 
     Page {
         Column(Modifier.fillMaxSize()) {
@@ -599,6 +647,13 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
                                 if (missingOffline.size == 1) activity.downloadMany(missingOffline)
                                 else confirmBatchDownload = true
                             }
+                        }
+                        if (readyOfflineCount > 0) {
+                            TextRow(
+                                "↗ " + stringResource(R.string.export_folder_mp3),
+                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                                size = typo.title,
+                            ) { activity.exportTalksFolder(col.name, talks) }
                         }
                         Rule(Modifier.padding(vertical = 4.dp))
                     }
@@ -634,13 +689,29 @@ fun CollectionDetailScreen(nav: Nav, app: App, activity: MainActivity, collectio
         if (menu) {
             TextMenu(
                 col.name,
-                listOf(
-                    MenuItem(stringResource(R.string.rename_collection)) { renaming = true },
-                    MenuItem(stringResource(R.string.delete_collection)) {
+                buildList {
+                    if (readyOfflineCount > 0) {
+                        add(
+                            MenuItem(
+                                stringResource(R.string.export_folder_mp3),
+                                secondary = pluralStringResource(R.plurals.retreat_apps_count_hint, readyOfflineCount, readyOfflineCount),
+                            ) { activity.exportTalksFolder(col.name, talks) }
+                        )
+                    }
+                    if (missingOffline.isNotEmpty()) {
+                        add(
+                            MenuItem(
+                                stringResource(R.string.download_all_offline),
+                                secondary = pluralStringResource(R.plurals.talks_n, missingOffline.size, missingOffline.size),
+                            ) { activity.downloadMany(missingOffline) }
+                        )
+                    }
+                    add(MenuItem(stringResource(R.string.rename_collection)) { renaming = true })
+                    add(MenuItem(stringResource(R.string.delete_collection)) {
                         app.store.deleteCollection(col.id)
                         nav.pop()
-                    },
-                ),
+                    })
+                },
                 onDismiss = { menu = false },
             )
         }
@@ -1502,6 +1573,11 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                 }
 
                 SettingRow(R.string.wifi_only, onOff(s.wifiOnly)) { app.prefs.setWifiOnly(!s.wifiOnly) }
+                SettingRow(
+                    R.string.uninterrupted_playback,
+                    onOff(s.uninterrupted),
+                    secondary = R.string.uninterrupted_playback_hint,
+                ) { app.prefs.setUninterrupted(!s.uninterrupted) }
                 SettingRow(
                     R.string.delete_when_played,
                     onOff(s.deleteWhenPlayed),

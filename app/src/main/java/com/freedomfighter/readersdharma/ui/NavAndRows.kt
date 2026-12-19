@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.freedomfighter.readersdharma.App
@@ -515,7 +516,12 @@ fun TalkMenu(
             when {
                 busy -> add(MenuItem(stringResource(R.string.stop_download)) { activity.cancelDownload(talk) })
                 st.downloaded -> {
-                    add(MenuItem(stringResource(R.string.save_audio_copy)) { activity.exportAudioCopy(talk) })
+                    add(MenuItem(stringResource(R.string.save_audio_copy), secondary = stringResource(R.string.retreat_apps_hint)) {
+                        activity.exportAudioCopy(talk)
+                    })
+                    add(MenuItem(stringResource(R.string.share_audio_file)) {
+                        activity.shareAudioFile(talk)
+                    })
                     add(MenuItem(stringResource(R.string.remove_from_phone), secondary = stringResource(R.string.kept_in_list)) {
                         activity.deleteFile(talk)
                     })
@@ -554,6 +560,17 @@ fun TalkMenu(
             }
             add(MenuItem(stringResource(R.string.share_episode)) { activity.shareTalkLink(talk) })
             if (inPlayer) {
+                val settings = app.prefs.settings.value
+                add(
+                    MenuItem(
+                        stringResource(
+                            R.string.setting_line,
+                            stringResource(R.string.uninterrupted_playback),
+                            stringResource(if (settings.uninterrupted) R.string.on else R.string.off),
+                        ),
+                        secondary = stringResource(R.string.uninterrupted_playback_hint),
+                    ) { app.prefs.setUninterrupted(!settings.uninterrupted) }
+                )
                 add(MenuItem(stringResource(R.string.stop)) {
                     activity.stopPlayback()
                     nav.pop()
@@ -648,13 +665,26 @@ fun FilterBar(
 }
 
 @Composable
-fun LanguageFilterMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+fun LanguageFilterMenu(
+    current: Int,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    counts: Map<Int, Int>? = null,
+    onlyAvailable: Boolean = false,
+) {
     val allLabel = stringResource(R.string.lang_all)
+    val filters = if (onlyAvailable && counts != null) {
+        DharmaLanguages.FILTERS.filter { it.id == 0 || (counts[it.id] ?: 0) > 0 }
+    } else {
+        DharmaLanguages.FILTERS
+    }
     TextMenu(
         title = stringResource(R.string.filter_language),
-        items = DharmaLanguages.FILTERS.map { f ->
+        items = filters.map { f ->
             val label = if (f.id == 0) allLabel else f.name
-            MenuItem(label + if (f.id == current) "  ✓" else "") { onPick(f.id) }
+            val cnt = counts?.get(f.id)
+            val sub = if (cnt != null && cnt > 0) pluralStringResource(R.plurals.talks_n, cnt, cnt) else null
+            MenuItem(label + if (f.id == current) "  ✓" else "", secondary = sub) { onPick(f.id) }
         },
         onDismiss = onDismiss,
     )

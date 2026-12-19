@@ -190,6 +190,52 @@ class CatalogDb(private val context: Context) {
         ).take(limit)
     }
 
+    fun languageFilterCounts(): Map<Int, Int> {
+        val raw = HashMap<Int, Int>()
+        var total = 0
+        db().rawQuery("SELECT language_id, COUNT(*) FROM talks GROUP BY language_id", null).use { c ->
+            while (c.moveToNext()) {
+                val lid = c.getInt(0)
+                val cnt = c.getInt(1)
+                raw[lid] = cnt
+                total += cnt
+            }
+        }
+        val out = HashMap<Int, Int>()
+        out[0] = total
+        for (f in DharmaLanguages.FILTERS) {
+            if (f.id != 0) {
+                out[f.id] = f.matchingIds.sumOf { raw[it] ?: 0 }
+            }
+        }
+        return out
+    }
+
+    fun teacherLanguageCounts(teacherId: Int): Map<Int, Int> {
+        val raw = HashMap<Int, Int>()
+        var total = 0
+        db().rawQuery(
+            "SELECT language_id, COUNT(*) FROM talks WHERE id IN (SELECT talk_id FROM talk_teachers WHERE teacher_id = ?) GROUP BY language_id",
+            arrayOf(teacherId.toString()),
+        ).use { c ->
+            while (c.moveToNext()) {
+                val lid = c.getInt(0)
+                val cnt = c.getInt(1)
+                raw[lid] = cnt
+                total += cnt
+            }
+        }
+        val out = LinkedHashMap<Int, Int>()
+        out[0] = total
+        for (f in DharmaLanguages.FILTERS) {
+            if (f.id != 0) {
+                val sum = f.matchingIds.sumOf { raw[it] ?: 0 }
+                if (sum > 0) out[f.id] = sum
+            }
+        }
+        return out
+    }
+
     fun themeTalks(
         theme: DhammaTheme,
         langFilter: Int = 0,
@@ -199,15 +245,26 @@ class CatalogDb(private val context: Context) {
     ): List<Talk> {
         val where = ArrayList<String>()
         val args = ArrayList<String>()
-        if (theme.ftsMatch.isNotBlank()) {
-            where += "id IN (SELECT docid FROM talks_fts WHERE talks_fts MATCH ?)"
-            args += theme.ftsMatch
+        when {
+            theme.recordingType.isNotBlank() && theme.ftsMatch.isNotBlank() -> {
+                where += "(recording_type = ? OR id IN (SELECT docid FROM talks_fts WHERE talks_fts MATCH ?))"
+                args += theme.recordingType
+                args += theme.ftsMatch
+            }
+            theme.ftsMatch.isNotBlank() -> {
+                where += "id IN (SELECT docid FROM talks_fts WHERE talks_fts MATCH ?)"
+                args += theme.ftsMatch
+            }
+            theme.recordingType.isNotBlank() -> {
+                where += "recording_type = ?"
+                args += theme.recordingType
+            }
         }
         appendFilters(
             where = where,
             args = args,
             langFilter = langFilter,
-            typeFilter = theme.recordingType,
+            typeFilter = "",
             hideShort = hideShort,
         )
         val whereSql = if (where.isEmpty()) "" else "WHERE " + where.joinToString(" AND ")
@@ -231,15 +288,35 @@ class CatalogDb(private val context: Context) {
         query: String = "",
         sort: TeacherSort = TeacherSort.TALKS,
         followedIds: Set<Int> = emptySet(),
+        langFilter: Int = 0,
     ): List<Teacher> {
         val needle = QueryParser.foldAscii(query).trim()
+        val langIds = if (langFilter > 0) DharmaLanguages.sqlIds(langFilter) else emptyList()
+        val langStats: Map<Int, Pair<Int, Long>>? = if (langIds.isNotEmpty()) {
+            val map = HashMap<Int, Pair<Int, Long>>()
+            val inList = langIds.joinToString(",")
+            db().rawQuery(
+                "SELECT tt.teacher_id, COUNT(*), COALESCE(MAX(tk.rec_sec), 0) FROM talk_teachers tt JOIN talks tk ON tk.id = tt.talk_id WHERE tk.language_id IN ($inList) GROUP BY tt.teacher_id",
+                null,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    map[c.getInt(0)] = c.getInt(1) to c.getLong(2)
+                }
+            }
+            map
+        } else null
+
         val out = ArrayList<Teacher>()
         db().rawQuery(
             "SELECT id, name, bio, website, donation_url, photo, monastic, is_public, talk_count, latest_rec_sec FROM teachers WHERE talk_count > 0",
             null,
         ).use { c ->
             while (c.moveToNext()) {
-                val t = readTeacher(c)
+                val rawT = readTeacher(c)
+                val t = if (langStats != null) {
+                    val st = langStats[rawT.id] ?: continue
+                    rawT.copy(talkCount = st.first, latestRecSec = st.second)
+                } else rawT
                 if (needle.isEmpty() || QueryParser.foldAscii(t.name).contains(needle)) {
                     out += t
                 }
@@ -264,7 +341,7 @@ class CatalogDb(private val context: Context) {
         }
     }
 
-    fun talksOfTeacher(teacherId: Int, query: String = "", hideShort: Boolean = false): List<Talk> {
+    fun talksOfTeacher(teacherId: Int, query: String = "", hideShort: Boolean = false, langFilter: Int = 0): List<Talk> {
         val where = ArrayList<String>()
         val args = ArrayList<String>()
         where += "id IN (SELECT talk_id FROM talk_teachers WHERE teacher_id = ?)"
@@ -278,17 +355,28 @@ class CatalogDb(private val context: Context) {
             where += "id IN ($ftsSubquery)"
             args.addAll(clauses)
         }
-        if (hideShort) {
-            where += "(duration_sec <= 0 OR duration_sec >= $SHORT_SEC)"
-        }
+        appendFilters(where, args, langFilter = langFilter, typeFilter = "", hideShort = hideShort)
         return queryTalks(
             "SELECT $TALK_COLS FROM talks WHERE ${where.joinToString(" AND ")} ORDER BY rec_sec DESC, id DESC",
             args.toTypedArray(),
         )
     }
 
-    fun retreats(query: String = "", limit: Int = 300): List<Retreat> {
+    fun retreats(query: String = "", langFilter: Int = 0, limit: Int = 300): List<Retreat> {
         val needle = QueryParser.foldAscii(query).trim()
+        val langIds = if (langFilter > 0) DharmaLanguages.sqlIds(langFilter) else emptyList()
+        val langCounts: Map<Int, Int>? = if (langIds.isNotEmpty()) {
+            val map = HashMap<Int, Int>()
+            val inList = langIds.joinToString(",")
+            db().rawQuery(
+                "SELECT retreat_id, COUNT(*) FROM talks WHERE retreat_id > 1 AND language_id IN ($inList) GROUP BY retreat_id",
+                null,
+            ).use { c ->
+                while (c.moveToNext()) map[c.getInt(0)] = c.getInt(1)
+            }
+            map
+        } else null
+
         val sql = """
             SELECT r.id, r.name, r.description, r.venue_id, COALESCE(v.name, ''), r.start_date, r.end_date, r.talk_count
             FROM retreats r
@@ -299,7 +387,11 @@ class CatalogDb(private val context: Context) {
         val out = ArrayList<Retreat>()
         db().rawQuery(sql, null).use { c ->
             while (c.moveToNext()) {
-                val r = readRetreat(c)
+                val rawR = readRetreat(c)
+                val r = if (langCounts != null) {
+                    val cnt = langCounts[rawR.id] ?: continue
+                    rawR.copy(talkCount = cnt)
+                } else rawR
                 if (needle.isEmpty() ||
                     QueryParser.foldAscii(r.name).contains(needle) ||
                     QueryParser.foldAscii(r.venueName).contains(needle) ||

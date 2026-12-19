@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
     )
 
     private var pendingExport: PendingExport? = null
+    private var pendingBatchExport: Pair<String?, List<Pair<Talk, File>>>? = null
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -168,6 +169,28 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.IO) { Exports.saveFileCopy(this@MainActivity, uri, p.name, src) }
             if (ok) exported = p.name to p.mime else toast(getString(R.string.write_failed))
+        }
+    }
+
+    private val writeMp3Folder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+        val batch = pendingBatchExport ?: return@registerForActivityResult
+        pendingBatchExport = null
+        if (treeUri == null) return@registerForActivityResult
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        lifecycleScope.launch {
+            val (written, folderShown) = withContext(Dispatchers.IO) {
+                Exports.exportAudioBatchToTree(this@MainActivity, treeUri, batch.first, batch.second)
+            }
+            if (written > 0) {
+                toast(resources.getQuantityString(R.plurals.exported_mp3_folder_done, written, written, folderShown))
+            } else {
+                toast(getString(R.string.write_failed))
+            }
         }
     }
 
@@ -357,10 +380,41 @@ class MainActivity : ComponentActivity() {
         if (!st.downloaded) return
         val src = File(st.localPath)
         if (!src.isFile) return
-        val base = Epub.fileName(listOf(talk.teacherName, talk.title).filter { it.isNotBlank() }.joinToString(" - "))
-        val fileName = "readers-dharma-$base.${src.extension.ifBlank { "mp3" }}"
+        val label = listOf(talk.teacherName, talk.title).filter { it.isNotBlank() }.joinToString(" — ")
+        val ext = src.extension.ifBlank { "mp3" }
+        val fileName = Exports.cleanHumanFileName("readers-dharma-$label", 115) + ".$ext"
         pendingExport = PendingExport(fileName, Exports.MP3_MIME, sourceFile = src)
         runCatching { writeMp3Doc.launch(fileName) }
+    }
+
+    fun shareAudioFile(talk: Talk) {
+        val st = app.store.stateOf(talk.id)
+        if (!st.downloaded) return
+        val src = File(st.localPath)
+        if (!src.isFile) return
+        val label = listOf(talk.teacherName, talk.title).filter { it.isNotBlank() }.joinToString(" — ")
+        val ext = src.extension.ifBlank { "mp3" }
+        val displayName = Exports.cleanHumanFileName(label, 115) + ".$ext"
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                Exports.cleanUp(this@MainActivity)
+                src.copyTo(File(File(cacheDir, "exports").apply { mkdirs() }, displayName), overwrite = true)
+            }
+            Exports.share(this@MainActivity, displayName, Exports.MP3_MIME, talk.title)
+        }
+    }
+
+    fun exportTalksFolder(subfolderName: String?, talks: List<Talk>) {
+        val ready = talks.mapNotNull { t ->
+            val st = app.store.stateOf(t.id)
+            if (st.downloaded) {
+                val f = File(st.localPath)
+                if (f.isFile) t to f else null
+            } else null
+        }
+        if (ready.isEmpty()) return
+        pendingBatchExport = subfolderName to ready
+        runCatching { writeMp3Folder.launch(null) }
     }
 
     fun shareTranscript(talk: Talk, translated: Boolean) {

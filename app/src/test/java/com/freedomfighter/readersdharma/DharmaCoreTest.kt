@@ -5,10 +5,12 @@ import com.freedomfighter.readersdharma.data.Chapters
 import com.freedomfighter.readersdharma.data.DharmaLanguages
 import com.freedomfighter.readersdharma.data.DharmaLink
 import com.freedomfighter.readersdharma.data.Epub
+import com.freedomfighter.readersdharma.data.Exports
 import com.freedomfighter.readersdharma.data.QueryParser
 import com.freedomfighter.readersdharma.data.ShelfAccount
 import com.freedomfighter.readersdharma.data.Talk
 import com.freedomfighter.readersdharma.data.TalkState
+import com.freedomfighter.readersdharma.data.Themes
 import com.freedomfighter.readersdharma.data.autoDeletable
 import com.freedomfighter.readersdharma.data.parseDharmaLink
 import com.freedomfighter.readersdharma.data.teacherInitials
@@ -147,5 +149,22 @@ class DharmaCoreTest {
         assertEquals("RB", teacherInitials("Rob Burbea"))
         assertEquals("S", teacherInitials("Ajahn Sucitto"))
         assertEquals("T", teacherInitials("Sayadaw U Tejaniya"))
+    }
+
+    @Test
+    fun thirtyThemesSplitEvenlyBetweenCanonAndEmergentIncludingNibbana() {
+        assertEquals(15, Themes.CANONICAL.size)
+        assertEquals(15, Themes.EMERGENT.size)
+        assertEquals(30, Themes.ALL.size)
+        val nibbana = Themes.byKey("nibbana")
+        assertNotNull(nibbana)
+        assertTrue(nibbana!!.ftsMatch.contains("nibbana*"))
+        assertTrue(nibbana.ftsMatch.contains("inconditionne"))
+    }
+
+    @Test
+    fun cleanHumanFileNamePreservesOrderedRetreatPlayerTitles() {
+        val cleaned = Exports.cleanHumanFileName("01 - Pascal Auclair — Changement d'allégeance / conscience?")
+        assertEquals("01 - Pascal Auclair — Changement d'allégeance conscience", cleaned)
     }
 }

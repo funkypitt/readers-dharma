@@ -56,6 +56,7 @@ import com.freedomfighter.readersdharma.MainActivity
 import com.freedomfighter.readersdharma.R
 import com.freedomfighter.readersdharma.data.CatalogStats
 import com.freedomfighter.readersdharma.data.DHARMASEED_DONATION_URL
+import com.freedomfighter.readersdharma.data.DharmaLanguages
 import com.freedomfighter.readersdharma.data.Exports
 import com.freedomfighter.readersdharma.data.Palettes
 import com.freedomfighter.readersdharma.data.Prefs
@@ -104,6 +105,9 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
     val stats by produceState<CatalogStats?>(null, catalogVersion) {
         value = withContext(Dispatchers.IO) { app.catalog.stats() }
     }
+    val langCounts by produceState<Map<Int, Int>>(emptyMap(), catalogVersion) {
+        value = withContext(Dispatchers.IO) { app.catalog.languageFilterCounts() }
+    }
 
     val inProgressIds = remember(states) { app.store.inProgressIds().take(4) }
     val inProgressTalks by produceState<List<Talk>>(emptyList(), inProgressIds, catalogVersion) {
@@ -127,17 +131,17 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
         }
     }
 
-    val teachers by produceState<List<Teacher>>(emptyList(), view, nav.teacherFilter, nav.teacherSort, followedTeachers, catalogVersion) {
+    val teachers by produceState<List<Teacher>>(emptyList(), view, nav.teacherFilter, nav.teacherSort, settings.langFilter, followedTeachers, catalogVersion) {
         if (view == Prefs.VIEW_TEACHERS) {
             value = withContext(Dispatchers.IO) {
-                app.catalog.teachers(nav.teacherFilter, nav.teacherSort, followedTeachers)
+                app.catalog.teachers(nav.teacherFilter, nav.teacherSort, followedTeachers, settings.langFilter)
             }
         }
     }
 
-    val retreats by produceState<List<Retreat>>(emptyList(), view, nav.showCentersInRetreats, nav.retreatFilter, catalogVersion) {
+    val retreats by produceState<List<Retreat>>(emptyList(), view, nav.showCentersInRetreats, nav.retreatFilter, settings.langFilter, catalogVersion) {
         if (view == Prefs.VIEW_RETREATS && !nav.showCentersInRetreats) {
-            value = withContext(Dispatchers.IO) { app.catalog.retreats(nav.retreatFilter, limit = 300) }
+            value = withContext(Dispatchers.IO) { app.catalog.retreats(nav.retreatFilter, settings.langFilter, limit = 300) }
         }
     }
 
@@ -237,6 +241,25 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                         Spacer(Modifier.width(10.dp))
                                         Small(stringResource(R.string.search_hint), color = colors.dim, maxLines = 1)
                                     }
+                                    Spacer(Modifier.height(10.dp))
+                                    val activeLangName = if (settings.langFilter == 0) {
+                                        stringResource(R.string.lang_all)
+                                    } else {
+                                        DharmaLanguages.FILTERS.firstOrNull { it.id == settings.langFilter }?.name.orEmpty()
+                                            .ifBlank { stringResource(R.string.lang_all) }
+                                    }
+                                    val activeLangCnt = if (settings.langFilter == 0) null else langCounts[settings.langFilter]
+                                    val langPillText = buildString {
+                                        append(stringResource(R.string.setting_line, stringResource(R.string.filter_language), activeLangName))
+                                        if (activeLangCnt != null && activeLangCnt > 0) {
+                                            append(" · ")
+                                            append(pluralStringResource(R.plurals.talks_n, activeLangCnt, activeLangCnt))
+                                        }
+                                        append("  ▾")
+                                    }
+                                    Box(Modifier.noRippleClickable { langMenu = true }) {
+                                        Pill(langPillText, accent = settings.langFilter != 0)
+                                    }
                                 }
                             }
                         }
@@ -304,6 +327,13 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                     }
                                 }
                                 Rule(Modifier.padding(vertical = 4.dp))
+                                val minLangName = if (settings.langFilter == 0) stringResource(R.string.lang_all)
+                                else DharmaLanguages.FILTERS.firstOrNull { it.id == settings.langFilter }?.name.orEmpty()
+                                TextRow(
+                                    stringResource(R.string.setting_line, stringResource(R.string.filter_language), minLangName),
+                                    size = typo.title,
+                                ) { langMenu = true }
+                                Rule(Modifier.padding(vertical = 4.dp))
                             }
                         }
 
@@ -328,14 +358,33 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                             item(key = "rule_keywords") { Rule(Modifier.padding(vertical = 6.dp)) }
                         }
 
-                        item(key = "hdr_themes") {
+                        item(key = "hdr_themes_canon") {
                             Small(
-                                stringResource(R.string.discover_by_themes),
+                                stringResource(R.string.discover_themes_canon, Themes.CANONICAL.size),
                                 Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
                                 color = if (colors.polished) colors.accent else colors.dim,
                             )
                         }
-                        items(Themes.ALL, key = { "th_${it.key}" }) { th ->
+                        items(Themes.CANONICAL, key = { "th_${it.key}" }) { th ->
+                            TextRow(
+                                stringResource(th.titleRes),
+                                maxLines = 2,
+                                secondaryMaxLines = 2,
+                                secondary = stringResource(th.subtitleRes),
+                            ) {
+                                nav.push(Screen.ThemeDetail(themeKey = th.key))
+                            }
+                        }
+
+                        item(key = "hdr_themes_emergent") {
+                            Spacer(Modifier.height(6.dp))
+                            Small(
+                                stringResource(R.string.discover_themes_emergent, Themes.EMERGENT.size),
+                                Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
+                                color = if (colors.polished) colors.accent else colors.dim,
+                            )
+                        }
+                        items(Themes.EMERGENT, key = { "th_${it.key}" }) { th ->
                             TextRow(
                                 stringResource(th.titleRes),
                                 maxLines = 2,
@@ -401,17 +450,20 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         placeholder = stringResource(R.string.filter_teachers_hint),
                     )
                     Rule()
-                    TextRow(
-                        stringResource(R.string.setting_line, stringResource(R.string.filter_sort), sortText),
-                        size = typo.title,
-                    ) {
-                        nav.teacherSort = when (nav.teacherSort) {
-                            TeacherSort.TALKS -> TeacherSort.RECENT
-                            TeacherSort.RECENT -> TeacherSort.NAME
-                            TeacherSort.NAME -> TeacherSort.TALKS
-                        }
-                    }
-                    Rule()
+                    FilterBar(
+                        langFilter = settings.langFilter,
+                        typeFilter = "",
+                        onPickLang = { langMenu = true },
+                        onPickType = null,
+                        sortLabel = sortText,
+                        onCycleSort = {
+                            nav.teacherSort = when (nav.teacherSort) {
+                                TeacherSort.TALKS -> TeacherSort.RECENT
+                                TeacherSort.RECENT -> TeacherSort.NAME
+                                TeacherSort.NAME -> TeacherSort.TALKS
+                            }
+                        },
+                    )
                     LazyColumn(
                         Modifier.weight(1f),
                         state = nav.listState("teachers"),
@@ -467,6 +519,14 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         placeholder = stringResource(if (nav.showCentersInRetreats) R.string.filter_centers_hint else R.string.filter_retreats_hint),
                     )
                     Rule()
+                    if (!nav.showCentersInRetreats) {
+                        FilterBar(
+                            langFilter = settings.langFilter,
+                            typeFilter = "",
+                            onPickLang = { langMenu = true },
+                            onPickType = null,
+                        )
+                    }
                     LazyColumn(
                         Modifier.weight(1f),
                         state = nav.listState(if (nav.showCentersInRetreats) "centers" else "retreats"),
@@ -634,6 +694,13 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                 secondary = storageLine,
                                 size = typo.title,
                             ) { app.prefs.setOfflineOnly(!settings.offlineOnly) }
+                            if (!nav.showTranscribedInDownloads && dlTalks.isNotEmpty()) {
+                                TextRow(
+                                    "↗ " + stringResource(R.string.export_folder_mp3),
+                                    secondary = stringResource(R.string.retreat_apps_hint),
+                                    size = typo.title,
+                                ) { activity.exportTalksFolder(activity.getString(R.string.app_name), dlTalks) }
+                            }
                             Rule(Modifier.padding(vertical = 4.dp))
                         }
                         if (dlTalks.isEmpty()) {
@@ -705,6 +772,7 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                 current = settings.langFilter,
                 onPick = { app.prefs.setLangFilter(it) },
                 onDismiss = { langMenu = false },
+                counts = langCounts,
             )
         }
 

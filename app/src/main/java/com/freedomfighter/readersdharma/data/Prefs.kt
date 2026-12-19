@@ -34,6 +34,7 @@ data class Settings(
     val hideShort: Boolean = false,
     val showTeacherPhotos: Boolean = true,
     val offlineOnly: Boolean = false,
+    val uninterrupted: Boolean = false,
     val langFilter: Int = 0,
     val typeFilter: String = "",
     val view: String = Prefs.VIEW_DISCOVER,
@@ -72,6 +73,7 @@ class Prefs(context: Context) {
             hideShort = sp.getBoolean("hide_short", false),
             showTeacherPhotos = sp.getBoolean("show_teacher_photos", true),
             offlineOnly = sp.getBoolean("offline_only", false),
+            uninterrupted = sp.getBoolean("uninterrupted", false),
             langFilter = sp.getInt("lang_filter", 0),
             typeFilter = sp.getString("type_filter", "") ?: "",
             defaultView = defView,
@@ -104,6 +106,7 @@ class Prefs(context: Context) {
     fun setHideShort(v: Boolean) = sp.edit().putBoolean("hide_short", v).apply()
     fun setShowTeacherPhotos(v: Boolean) = sp.edit().putBoolean("show_teacher_photos", v).apply()
     fun setOfflineOnly(v: Boolean) = sp.edit().putBoolean("offline_only", v).apply()
+    fun setUninterrupted(v: Boolean) = sp.edit().putBoolean("uninterrupted", v).apply()
     fun setLangFilter(v: Int) = sp.edit().putInt("lang_filter", v).apply()
     fun setTypeFilter(v: String) = sp.edit().putString("type_filter", v).apply()
     fun setView(v: String) = sp.edit().putString("view", known(v)).apply()

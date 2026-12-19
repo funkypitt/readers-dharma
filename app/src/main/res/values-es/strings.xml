@@ -41,6 +41,8 @@
     <string name="hero_archive_sub">%1$d charlas · %2$d maestros · sin conexión</string>
     <string name="continue_listening">seguir escuchando</string>
     <string name="discover_by_themes">explorar por temas del Dhamma</string>
+    <string name="discover_themes_canon">enseñanzas del Canon (%1$d)</string>
+    <string name="discover_themes_emergent">temas que emergen de las charlas (%1$d)</string>
     <string name="surprise_talk">charla al azar</string>
     <string name="surprise_talk_hint">una charla del archivo</string>
     <string name="search">buscar</string>
@@ -85,7 +87,11 @@
     <string name="theme_topic_breath">Ānāpānasati · atención a la respiración</string>
     <string name="theme_topic_breath_sub">la respiración como ancla y vía de comprensión</string>
     <string name="theme_topic_vipassana">Vipassanā · tres características</string>
-    <string name="theme_topic_vipassana_sub">impermanencia (anicca), dukkha, no-yo (anattā) y vacuidad</string>
+    <string name="theme_topic_vipassana_sub">impermanencia (anicca), dukkha y no-yo (anattā)</string>
+    <string name="theme_topic_sunnata">Suññatā · vacuidad y fabricación</string>
+    <string name="theme_topic_sunnata_sub">percepción, liberación sin signos y miradas que liberan</string>
+    <string name="theme_topic_nibbana">Nibbāna, lo incondicionado y el cese</string>
+    <string name="theme_topic_nibbana_sub">extinción de la sed, lo inmortal (amata), nirodha y entrada en la corriente</string>
     <string name="theme_topic_dependent">Paṭiccasamuppāda · originación dependiente</string>
     <string name="theme_topic_dependent_sub">condicionalidad, los doce eslabones y el cese del apego</string>
     <string name="theme_topic_truths">Cuatro Nobles Verdades y Óctuple Sendero</string>
@@ -94,18 +100,42 @@
     <string name="theme_topic_hindrances_sub">deseo, aversión, sopor, agitación y duda</string>
     <string name="theme_topic_bojjhanga">Siete factores del despertar</string>
     <string name="theme_topic_bojjhanga_sub">atención, investigación, energía, gozo, calma, samādhi, ecuanimidad</string>
-    <string name="theme_topic_aggregates">Cinco agregados y seis puertas sensoriales</string>
-    <string name="theme_topic_aggregates_sub">khandhas, contacto, percepción y experiencia sensorial</string>
+    <string name="theme_topic_aggregates">Cinco agregados, seis sentidos y cuatro elementos</string>
+    <string name="theme_topic_aggregates_sub">khandhas, puertas sensoriales (āyatana), nāma-rūpa y elementos (dhātu)</string>
+    <string name="theme_topic_indriya">Cinco facultades espirituales y diez Pāramīs</string>
+    <string name="theme_topic_indriya_sub">confianza (saddhā), energía, atención, samādhi, sabiduría y perfecciones</string>
     <string name="theme_topic_suttas">Suttas y Canon pāli</string>
     <string name="theme_topic_suttas_sub">Majjhima, Saṃyutta, Dīgha, Aṅguttara Nikāyas y Dhammapada</string>
-    <string name="theme_topic_sila">Sīla, ética, generosidad y habla sabia</string>
-    <string name="theme_topic_sila_sub">preceptos, no dañar, dāna e integridad relacional</string>
-    <string name="theme_topic_emotions">Emociones difíciles, miedo, ira y duelo</string>
-    <string name="theme_topic_emotions_sub">ansiedad, perdón, tristeza y sanación del corazón</string>
-    <string name="theme_topic_daily">Vida cotidiana, relaciones, enfermedad y vejez</string>
-    <string name="theme_topic_daily_sub">práctica fuera del cojín, familia, trabajo y finitud</string>
+    <string name="theme_topic_sila">Sīla, Kamma, generosidad y tres refugios</string>
+    <string name="theme_topic_sila_sub">preceptos, habla sabia, no dañar, dāna y Sangha</string>
+    <string name="theme_topic_open_awareness">Conciencia abierta y presencia natural</string>
+    <string name="theme_topic_open_awareness_sub">atención sin elección, presencia sin esfuerzo y descanso en el saber</string>
+    <string name="theme_topic_embodiment">Cuerpo habitado, postura y meditación caminando</string>
+    <string name="theme_topic_embodiment_sub">arraigo somático, escaneo corporal, sistema nervioso y caminar</string>
+    <string name="theme_topic_thoughts">Pensamientos, relatos mentales y proliferación (papañca)</string>
+    <string name="theme_topic_thoughts_sub">rumiación, narrativas internas y libertad frente al flujo mental</string>
+    <string name="theme_topic_letting_go">Soltar, aceptación y desapego</string>
+    <string name="theme_topic_letting_go_sub">aflojar el aferramiento (taṇhā), soltar el control y permitir lo que es</string>
+    <string name="theme_topic_self_compassion">Autocompasión y el crítico interior</string>
+    <string name="theme_topic_self_compassion_sub">vergüenza, autojuicio, vulnerabilidad y amabilidad hacia uno mismo</string>
+    <string name="theme_topic_emotions">Miedo, ansiedad, ira y reactividad</string>
+    <string name="theme_topic_emotions_sub">atravesar tormentas emocionales, preocupación y aversión con calma</string>
+    <string name="theme_topic_grief">Duelo, enfermedad, dolor, vejez y muerte</string>
+    <string name="theme_topic_grief_sub">pérdida, dolor crónico, fragilidad del cuerpo y finitud</string>
+    <string name="theme_topic_forgiveness">Perdón, reconciliación y sanación</string>
+    <string name="theme_topic_forgiveness_sub">trauma, heridas, resiliencia y alivio del corazón</string>
+    <string name="theme_topic_relationships">Relaciones, familia y escucha profunda</string>
+    <string name="theme_topic_relationships_sub">intimidad, vínculos difíciles, soledad, comunidad y comunicación</string>
+    <string name="theme_topic_daily">Vida cotidiana, trabajo y mundo moderno</string>
+    <string name="theme_topic_daily_sub">practicar fuera del cojín entre responsabilidades, hábitos y tecnología</string>
+    <string name="theme_topic_joy">Alegría, gratitud, asombro y bienestar</string>
+    <string name="theme_topic_joy_sub">aprecio, contentamiento, alegrar la mente y cultivar lo nutritivo</string>
+    <string name="theme_topic_world">Mundo en crisis, ecología y Dhamma comprometido</string>
+    <string name="theme_topic_world_sub">clima, Tierra, justicia, paz y sabiduría colectiva ante las crisis</string>
+    <string name="theme_topic_creativity">Imaginación, Soulmaking, belleza y cánticos</string>
+    <string name="theme_topic_creativity_sub">sensibilidad poética, práctica imaginal, arquetipos y cánticos pāli</string>
     <string name="theme_topic_meditations">Meditaciones guiadas</string>
-    <string name="theme_topic_meditations_sub">más de 6 300 sesiones guiadas en retiro</string>
+    <string name="theme_topic_meditations_sub">más de 8 500 sesiones guiadas en todos los idiomas del archivo</string>
     <string name="theme_topic_qa">Preguntas y respuestas</string>
     <string name="theme_topic_qa_sub">diálogos de retiro y aclaraciones prácticas</string>
     <string name="follow_teacher">seguir</string>
@@ -153,7 +183,12 @@
     <string name="mark_played">marcar como escuchada</string>
     <string name="mark_unplayed">marcar como no escuchada</string>
     <string name="share_episode">compartir enlace</string>
-    <string name="save_audio_copy">guardar copia de audio…</string>
+    <string name="save_audio_copy">guardar copia de audio (MP3)…</string>
+    <string name="share_audio_file">compartir archivo de audio…</string>
+    <string name="export_folder_mp3">exportar MP3 a una carpeta local…</string>
+    <string name="retreat_apps_hint">para Retreat Player, Retreat Timer o reproductor local</string>
+    <string name="uninterrupted_playback">escucha ininterrumpida (retiro)</string>
+    <string name="uninterrupted_playback_hint">las notificaciones nunca cortan la voz; activo, ignora otras apps salvo llamadas</string>
     <string name="read_on">leer más…</string>
     <string name="chapters">capítulos</string>
     <string name="chapters_of">%d capítulos</string>
@@ -303,6 +338,10 @@
         <item quantity="one">%d charla</item>
         <item quantity="other">%d charlas</item>
     </plurals>
+    <plurals name="exported_mp3_folder_done">
+        <item quantity="one">%1$d MP3 exportado a %2$s</item>
+        <item quantity="other">%1$d MP3 exportados a %2$s</item>
+    </plurals>
     <plurals name="catalog_updated_new">
         <item quantity="one">catálogo al día · %d charla nueva</item>
         <item quantity="other">catálogo al día · %d charlas nuevas</item>
@@ -314,5 +353,9 @@
     <plurals name="shelf_sent">
         <item quantity="one">%d transcripción en la biblioteca</item>
         <item quantity="other">%d transcripciones en la biblioteca</item>
+    </plurals>
+    <plurals name="retreat_apps_count_hint">
+        <item quantity="one">%d MP3 listo · para Retreat Player / Retreat Timer</item>
+        <item quantity="other">%d MP3 listos · para Retreat Player / Retreat Timer</item>
     </plurals>
 </resources>

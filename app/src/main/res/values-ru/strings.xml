@@ -41,6 +41,8 @@
     <string name="hero_archive_sub">бесед: %1$d · учителей: %2$d · офлайн</string>
     <string name="continue_listening">продолжить слушать</string>
     <string name="discover_by_themes">темы Дхаммы</string>
+    <string name="discover_themes_canon">учения Палийского канона (%1$d)</string>
+    <string name="discover_themes_emergent">темы из живых бесед (%1$d)</string>
     <string name="surprise_talk">случайная беседа</string>
     <string name="surprise_talk_hint">одна беседа из архива</string>
     <string name="search">поиск</string>
@@ -85,7 +87,11 @@
     <string name="theme_topic_breath">Анапанасати · осознанность к дыханию</string>
     <string name="theme_topic_breath_sub">дыхание как опора и путь прозрения</string>
     <string name="theme_topic_vipassana">Випассана · три характеристики</string>
-    <string name="theme_topic_vipassana_sub">непостоянство (аничча), дуккха, безличность (анатта) и пустотность</string>
+    <string name="theme_topic_vipassana_sub">непостоянство (аничча), дуккха и безличность (анатта)</string>
+    <string name="theme_topic_sunnata">Суньята · пустотность и конструирование</string>
+    <string name="theme_topic_sunnata_sub">восприятие, беспризнаковое освобождение и освобождающий взгляд</string>
+    <string name="theme_topic_nibbana">Ниббана, необусловленное и прекращение</string>
+    <string name="theme_topic_nibbana_sub">угасание жажды, бессмертное (амата), ниродха и вступление в поток</string>
     <string name="theme_topic_dependent">Патиччасамуппада · взаимозависимое возникновение</string>
     <string name="theme_topic_dependent_sub">обусловленность, двенадцать звеньев и освобождение от жажды</string>
     <string name="theme_topic_truths">Четыре благородные истины и Восьмеричный путь</string>
@@ -94,18 +100,42 @@
     <string name="theme_topic_hindrances_sub">чувственное желание, недоброжелательность, вялость, беспокойство и сомнение</string>
     <string name="theme_topic_bojjhanga">Семь факторов пробуждения (боджджханга)</string>
     <string name="theme_topic_bojjhanga_sub">осознанность, исследование, энергия, радость, покой, самадхи, невозмутимость</string>
-    <string name="theme_topic_aggregates">Пять совокупностей и шесть сфер чувств</string>
-    <string name="theme_topic_aggregates_sub">кхандхи, контакт, восприятие и чувственный опыт</string>
+    <string name="theme_topic_aggregates">Пять совокупностей, шесть чувств и четыре элемента</string>
+    <string name="theme_topic_aggregates_sub">кхандхи, сферы чувств (аятана), нама-рупа и элементы (дхату)</string>
+    <string name="theme_topic_indriya">Пять духовных способностей и десять парами</string>
+    <string name="theme_topic_indriya_sub">доверие (саддха), энергия, осознанность, самадхи, мудрость и совершенства</string>
     <string name="theme_topic_suttas">Сутты и Палийский канон</string>
     <string name="theme_topic_suttas_sub">Маджджхима, Саньютта, Дигха, Ангуттара Никаи и Дхаммапада</string>
-    <string name="theme_topic_sila">Сила, этика, щедрость и правильная речь</string>
-    <string name="theme_topic_sila_sub">обеты, ненасилие, дана и честность в отношениях</string>
-    <string name="theme_topic_emotions">Трудные эмоции, страх, гнев и утрата</string>
-    <string name="theme_topic_emotions_sub">тревога, прощение, печаль и исцеление сердца</string>
-    <string name="theme_topic_daily">Повседневная жизнь, отношения, болезнь и старение</string>
-    <string name="theme_topic_daily_sub">практика в миру, семья, работа и конечность жизни</string>
+    <string name="theme_topic_sila">Сила, камма, щедрость и три прибежища</string>
+    <string name="theme_topic_sila_sub">обеты, правильная речь, ненасилие, дана и Сангха</string>
+    <string name="theme_topic_open_awareness">Открытое осознавание и естественное присутствие</string>
+    <string name="theme_topic_open_awareness_sub">безвыборное осознавание, присутствие без усилий и покой в знании</string>
+    <string name="theme_topic_embodiment">Телесное присутствие, поза и медитация при ходьбе</string>
+    <string name="theme_topic_embodiment_sub">телесное заземление, сканирование тела, нервная система и ходьба</string>
+    <string name="theme_topic_thoughts">Мысли, умственные истории и папанча</string>
+    <string name="theme_topic_thoughts_sub">руминация, внутренние нарративы и свобода от потока мыслей</string>
+    <string name="theme_topic_letting_go">Отпускание, принятие и непривязанность</string>
+    <string name="theme_topic_letting_go_sub">ослабление жажды (танха), отказ от контроля и принятие настоящего</string>
+    <string name="theme_topic_self_compassion">Самосострадание и внутренний критик</string>
+    <string name="theme_topic_self_compassion_sub">стыд, самоосуждение, уязвимость и доброта к себе</string>
+    <string name="theme_topic_emotions">Страх, тревога, гнев и реактивность</string>
+    <string name="theme_topic_emotions_sub">встреча с эмоциональными бурями, беспокойством и неприязнью</string>
+    <string name="theme_topic_grief">Утрата, болезнь, боль, старение и смерть</string>
+    <string name="theme_topic_grief_sub">потеря, хроническая боль, хрупкость тела и смертность</string>
+    <string name="theme_topic_forgiveness">Прощение, примирение и исцеление сердца</string>
+    <string name="theme_topic_forgiveness_sub">травмы, душевные раны, устойчивость и облегчение сердца</string>
+    <string name="theme_topic_relationships">Отношения, семья и глубокое слушание</string>
+    <string name="theme_topic_relationships_sub">близость, трудные люди, одиночество, сообщество и общение</string>
+    <string name="theme_topic_daily">Повседневная жизнь, работа и современность</string>
+    <string name="theme_topic_daily_sub">практика вне подушки среди обязанностей, привычек и технологий</string>
+    <string name="theme_topic_joy">Радость, благодарность, удивление и счастье</string>
+    <string name="theme_topic_joy_sub">признательность, довольство, радование ума и благотворная радость</string>
+    <string name="theme_topic_world">Мир в кризисе, экология и деятельная Дхамма</string>
+    <string name="theme_topic_world_sub">климат, Земля, справедливость, мир и коллективная мудрость</string>
+    <string name="theme_topic_creativity">Воображение, Soulmaking, красота и песнопения</string>
+    <string name="theme_topic_creativity_sub">поэтическое восприятие, имагинальная практика и палийские песнопения</string>
     <string name="theme_topic_meditations">Ведомые медитации</string>
-    <string name="theme_topic_meditations_sub">более 6 300 ведомых медитаций с ретритов</string>
+    <string name="theme_topic_meditations_sub">более 8 500 ведомых медитаций на всех языках архива</string>
     <string name="theme_topic_qa">Вопросы и ответы</string>
     <string name="theme_topic_qa_sub">диалоги на ретритах и практические разъяснения</string>
     <string name="follow_teacher">подписаться</string>
@@ -153,7 +183,12 @@
     <string name="mark_played">отметить прослушанной</string>
     <string name="mark_unplayed">снять отметку прослушивания</string>
     <string name="share_episode">поделиться ссылкой</string>
-    <string name="save_audio_copy">сохранить копию аудио…</string>
+    <string name="save_audio_copy">сохранить копию аудио (MP3)…</string>
+    <string name="share_audio_file">поделиться аудиофайлом…</string>
+    <string name="export_folder_mp3">экспортировать MP3 в локальную папку…</string>
+    <string name="retreat_apps_hint">для Retreat Player, Retreat Timer или локального плеера</string>
+    <string name="uninterrupted_playback">непрерывное воспроизведение (ретрит)</string>
+    <string name="uninterrupted_playback_hint">уведомления никогда не прерывают звук; если включено, блокирует и другие приложения кроме звонков</string>
     <string name="read_on">читать далее…</string>
     <string name="chapters">главы</string>
     <string name="chapters_of">глав: %d</string>
@@ -305,6 +340,12 @@
         <item quantity="many">%d бесед</item>
         <item quantity="other">%d бесед</item>
     </plurals>
+    <plurals name="exported_mp3_folder_done">
+        <item quantity="one">%1$d MP3 экспортирован в %2$s</item>
+        <item quantity="few">%1$d MP3 экспортированы в %2$s</item>
+        <item quantity="many">%1$d MP3 экспортировано в %2$s</item>
+        <item quantity="other">%1$d MP3 экспортировано в %2$s</item>
+    </plurals>
     <plurals name="catalog_updated_new">
         <item quantity="one">каталог обновлён · %d новая беседа</item>
         <item quantity="few">каталог обновлён · %d новые беседы</item>
@@ -322,5 +363,11 @@
         <item quantity="few">%d расшифровки в библиотеке</item>
         <item quantity="many">%d расшифровок в библиотеке</item>
         <item quantity="other">%d расшифровок в библиотеке</item>
+    </plurals>
+    <plurals name="retreat_apps_count_hint">
+        <item quantity="one">готов %d MP3 · для Retreat Player / Retreat Timer</item>
+        <item quantity="few">готовы %d MP3 · для Retreat Player / Retreat Timer</item>
+        <item quantity="many">готово %d MP3 · для Retreat Player / Retreat Timer</item>
+        <item quantity="other">готово %d MP3 · для Retreat Player / Retreat Timer</item>
     </plurals>
 </resources>

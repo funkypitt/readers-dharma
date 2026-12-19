@@ -1,7 +1,10 @@
 package com.freedomfighter.readersdharma
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -43,6 +46,8 @@ object NowPlaying {
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var resumeAfterCall: Boolean = false
     private val handler = Handler(Looper.getMainLooper())
     private val app get() = application as App
 
@@ -53,18 +58,76 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private fun claimAudioFocus() {
+        if (focusRequest != null) return
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener { change ->
+                val p = session?.player ?: return@setOnAudioFocusChangeListener
+                val strictRetreat = app.prefs.settings.value.uninterrupted
+                when (change) {
+                    // Never pause or duck a talk / guided meditation for notification chimes!
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Unit
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                        val inCall = am.mode == AudioManager.MODE_IN_CALL ||
+                            am.mode == AudioManager.MODE_IN_COMMUNICATION ||
+                            am.mode == AudioManager.MODE_RINGTONE
+                        if (!strictRetreat || inCall) {
+                            if (p.isPlaying) {
+                                resumeAfterCall = true
+                                p.pause()
+                            }
+                        }
+                    }
+                    AudioManager.AUDIOFOCUS_LOSS -> {
+                        if (!strictRetreat) {
+                            resumeAfterCall = false
+                            if (p.isPlaying) p.pause()
+                            abandonAudioFocus()
+                        }
+                    }
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        if (resumeAfterCall) {
+                            resumeAfterCall = false
+                            p.play()
+                        }
+                    }
+                }
+            }
+            .build()
+        focusRequest = req
+        am.requestAudioFocus(req)
+    }
+
+    private fun abandonAudioFocus() {
+        val req = focusRequest ?: return
+        focusRequest = null
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching { am.abandonAudioFocusRequest(req) }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        // Custom AudioFocus (handleAudioFocus = false) avoids ExoPlayer's default behaviour of
+        // pausing CONTENT_TYPE_SPEECH on every notification chime, while C.WAKE_MODE_NETWORK holds
+        // both CPU and Wi-Fi wake locks through screen-off and deep sleep.
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
                     .build(),
-                true,
+                false,
             )
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(5_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
@@ -101,6 +164,8 @@ class PlaybackService : MediaLibraryService() {
                 handler.removeCallbacks(saver)
                 if (isPlaying) {
                     NowPlaying.lastError = ""
+                    resumeAfterCall = false
+                    claimAudioFocus()
                     handler.post(saver)
                 } else {
                     savePosition()
@@ -156,6 +221,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         handler.removeCallbacks(saver)
         savePosition()
+        abandonAudioFocus()
         session?.run { player.release(); release() }
         session = null
         NowPlaying.id = 0
@@ -200,6 +266,8 @@ class PlaybackService : MediaLibraryService() {
 
     private fun stopPlayback() {
         savePosition()
+        resumeAfterCall = false
+        abandonAudioFocus()
         session?.player?.let { it.stop(); it.clearMediaItems() }
         changed()
         stopSelf()
