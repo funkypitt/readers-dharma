@@ -2,6 +2,7 @@ package com.freedomfighter.readersdharma.data
 
 import android.content.Context
 import com.freedomfighter.readers.speech.whisper.Prompts
+import com.freedomfighter.readersdharma.BuildConfig
 import com.freedomfighter.readersdharma.R
 import java.io.File
 
@@ -138,7 +139,8 @@ data class CatalogStats(
     val lastSyncMs: Long,
 )
 
-const val DHARMASEED_DONATION_URL = "https://dharmaseed.org/about/donation/"
+val DHARMASEED_DONATION_URL: String =
+    if (BuildConfig.PLAY_STORE) "https://donorbox.org/dharma-seed-support" else "https://dharmaseed.org/about/donation/"
 const val SHORT_SEC = 10 * 60
 
 /**

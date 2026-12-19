@@ -4,6 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Google Play bundle only: ./gradlew bundleRelease -PplayStore
+// Play accepts outside links for tax-exempt donations only, so that build keeps Dharma Seed's links and has none on teachers' pages or in the player.
+val playStore = providers.gradleProperty("playStore").isPresent
+
 android {
     namespace = "com.freedomfighter.readersdharma"
     compileSdk = 36
@@ -12,9 +16,10 @@ android {
         applicationId = "com.freedomfighter.readersdharma"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
+        versionCode = if (playStore) 7 else 6
         versionName = "1.4.1"
         ndk { abiFilters += listOf("arm64-v8a") }
+        buildConfigField("boolean", "PLAY_STORE", playStore.toString())
     }
 
     buildTypes {

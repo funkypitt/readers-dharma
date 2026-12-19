@@ -207,7 +207,7 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         Box(Modifier.weight(1f)) {
-                            Side(end = false) {
+                            Side(end = BuildConfig.PLAY_STORE) {
                                 TextRow(
                                     stringResource(if (isFollowed) R.string.teacher_followed else R.string.follow_teacher),
                                     inverted = isFollowed,
@@ -215,7 +215,7 @@ fun TeacherScreen(nav: Nav, app: App, activity: MainActivity, teacherId: Int) {
                                 ) { app.store.toggleFollowTeacher(teacherId) }
                             }
                         }
-                        Box(Modifier.weight(1f)) {
+                        if (!BuildConfig.PLAY_STORE) Box(Modifier.weight(1f)) {
                             Side(start = false) {
                                 TextRow(
                                     stringResource(R.string.dana_short),
@@ -1232,14 +1232,16 @@ fun PlayerScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                 }
 
                 // Dana support
-                val danaUrl = teacher?.effectiveDanaUrl ?: DHARMASEED_DONATION_URL
-                val danaWho = if (teacher?.hasDirectDana == true) loadedTalk.teacherName else "Dharma Seed"
-                Rule(Modifier.padding(vertical = 6.dp))
-                TextRow(
-                    stringResource(R.string.dana_for, danaWho),
-                    secondary = stringResource(R.string.dana_player_hint),
-                    size = typo.title,
-                ) { activity.openExternalUrl(danaUrl) }
+                if (!BuildConfig.PLAY_STORE) {
+                    val danaUrl = teacher?.effectiveDanaUrl ?: DHARMASEED_DONATION_URL
+                    val danaWho = if (teacher?.hasDirectDana == true) loadedTalk.teacherName else "Dharma Seed"
+                    Rule(Modifier.padding(vertical = 6.dp))
+                    TextRow(
+                        stringResource(R.string.dana_for, danaWho),
+                        secondary = stringResource(R.string.dana_player_hint),
+                        size = typo.title,
+                    ) { activity.openExternalUrl(danaUrl) }
+                }
 
                 VSpace(16.dp)
             }
@@ -1775,7 +1777,7 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                 Rule(Modifier.padding(vertical = 8.dp))
                 TextRow(
                     stringResource(R.string.dana_dharmaseed),
-                    secondary = stringResource(R.string.dana_dharmaseed_hint),
+                    secondary = stringResource(if (BuildConfig.PLAY_STORE) R.string.dana_player_hint else R.string.dana_dharmaseed_hint),
                     size = typo.title,
                 ) { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
 

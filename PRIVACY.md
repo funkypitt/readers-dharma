@@ -12,7 +12,7 @@ None. The app does not collect, store or transmit any personal data to its publi
 
 The app ships with an offline search index of the public Dharma Seed catalogue. When online, it may perform a lightweight incremental check against `dharmaseed.org/api/1/` once a day (unless you turn off *automatic catalogue refresh* or enable *offline-only mode* in *Settings*), and fetches audio recordings or public teacher portraits from `dharmaseed.org` only when you play, view or download them.
 
-All talks remain the work of their teachers and of Dharma Seed (`CC BY-NC-ND 4.0`). Optional *dāna* (donation) links simply open Dharma Seed's or the teacher's public donation web page in your browser; no payment is processed inside the app.
+All talks remain the work of their teachers and of Dharma Seed (`CC BY-NC-ND 4.0`). Optional *dāna* (donation) links simply open a public donation web page in your browser: Dharma Seed's, or, in the GitHub and F-Droid version, also the teacher's own. The Google Play version links to Dharma Seed's donation page only. No payment is processed inside the app.
 
 ## On-device transcription, reading, summary and translation
 

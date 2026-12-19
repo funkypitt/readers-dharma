@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -316,21 +317,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // keyed: one talk opened over another must not inherit what the first one had on the page
                 when (val screen = nav.current) {
                     Screen.Home -> HomeScreen(nav, app, activity)
                     Screen.Search -> SearchScreen(nav, app, activity)
                     Screen.ThemesBrowse -> ThemesBrowseScreen(nav, app, activity)
-                    is Screen.ThemeDetail -> ThemeDetailScreen(nav, app, activity, screen.themeKey, screen.customQuery, screen.customTitle)
-                    is Screen.TeacherDetail -> TeacherScreen(nav, app, activity, screen.teacherId)
-                    is Screen.RetreatDetail -> RetreatScreen(nav, app, activity, screen.retreatId)
-                    is Screen.VenueDetail -> VenueScreen(nav, app, activity, screen.venueId)
-                    is Screen.CollectionDetail -> CollectionDetailScreen(nav, app, activity, screen.collectionId)
+                    is Screen.ThemeDetail -> key(screen) { ThemeDetailScreen(nav, app, activity, screen.themeKey, screen.customQuery, screen.customTitle) }
+                    is Screen.TeacherDetail -> key(screen.teacherId) { TeacherScreen(nav, app, activity, screen.teacherId) }
+                    is Screen.RetreatDetail -> key(screen.retreatId) { RetreatScreen(nav, app, activity, screen.retreatId) }
+                    is Screen.VenueDetail -> key(screen.venueId) { VenueScreen(nav, app, activity, screen.venueId) }
+                    is Screen.CollectionDetail -> key(screen.collectionId) { CollectionDetailScreen(nav, app, activity, screen.collectionId) }
                     Screen.NotesList -> NotesListScreen(nav, app, activity)
-                    is Screen.Player -> PlayerScreen(nav, app, activity, screen.talkId)
-                    is Screen.Text -> TextScreen(nav, app, activity, screen.talkId)
-                    is Screen.PagedRead -> PagedReadScreen(nav, app, activity, screen.talkId)
-                    is Screen.Read -> ReadScreen(nav, app, activity, screen.talkId)
-                    is Screen.Points -> PointsScreen(nav, app, activity, screen.talkId)
+                    is Screen.Player -> key(screen.talkId) { PlayerScreen(nav, app, activity, screen.talkId) }
+                    is Screen.Text -> key(screen.talkId) { TextScreen(nav, app, activity, screen.talkId) }
+                    is Screen.PagedRead -> key(screen.talkId) { PagedReadScreen(nav, app, activity, screen.talkId) }
+                    is Screen.Read -> key(screen.talkId) { ReadScreen(nav, app, activity, screen.talkId) }
+                    is Screen.Points -> key(screen.talkId) { PointsScreen(nav, app, activity, screen.talkId) }
                     Screen.Settings -> SettingsScreen(nav, app, activity)
                 }
 
