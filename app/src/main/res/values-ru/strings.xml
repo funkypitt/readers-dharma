@@ -203,6 +203,16 @@
     <string name="read_transcribed_door">читать расшифрованные беседы</string>
     <string name="auto_update_catalog">автообновление каталога</string>
     <string name="auto_update_catalog_hint">тихая ежедневная проверка в фоне при наличии сети</string>
+    <string name="local_models_section_hint">Локальные речевые модели Whisper (загружаются с резервных зеркал, общие для приложений Reader\'s, либо импортируются из локального файла .bin / .gguf):</string>
+    <string name="import_local_model">импортировать локальный файл модели (.bin / .gguf)…</string>
+    <string name="importing_local_model">импорт файла модели…</string>
+    <string name="import_local_model_hint">устанавливает Whisper, Qwen или Gemma офлайн из сохранённой копии</string>
+    <string name="model_shared_from">доступна из %1$s</string>
+    <string name="model_installed_tap_remove">установлена на телефоне · коснитесь для удаления</string>
+    <string name="model_on_demand_mirrors">загружается при первом запуске (с резервными зеркалами)</string>
+    <string name="remove_local_model">удалить файл модели из памяти приложения</string>
+    <string name="local_model_imported">модель импортирована: %1$s</string>
+    <string name="local_model_unrecognised">файл не распознан (ожидается полная модель Whisper .bin или Qwen/Gemma .gguf)</string>
     <string name="share_collection">поделиться этой подборкой…</string>
     <string name="share_favourites">поделиться избранным…</string>
     <string name="share_for_users_hint">сообщением, ссылкой или файлом для другого пользователя</string>
@@ -284,7 +294,7 @@
     <string name="language_doubt">Услышанный язык: %1$s. Выбранный язык: %2$s.</string>
     <string name="language_heard">услышанный язык: %1$s</string>
     <string name="update_catalog">обновить каталог Dharma Seed</string>
-    <string name="update_catalog_hint">только вручную · загружает новые беседы за пару секунд</string>
+    <string name="update_catalog_hint">загружает новые беседы за пару секунд</string>
     <string name="catalog_stats_line">бесед: %1$d · учителей: %2$d · выпуск %3$s</string>
     <string name="catalog_already_current">каталог уже актуален</string>
     <string name="sync_phase_teachers">проверка учителей…</string>

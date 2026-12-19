@@ -203,6 +203,16 @@
     <string name="read_transcribed_door">meine transkribierten Vorträge lesen</string>
     <string name="auto_update_catalog">automatische Katalog-Aktualisierung</string>
     <string name="auto_update_catalog_hint">stille tägliche Prüfung im Hintergrund bei Internetverbindung</string>
+    <string name="local_models_section_hint">Lokale Whisper-Sprachmodelle (beim ersten Transkribieren mit Ausweichspiegeln geladen, zwischen Reader\'s-Apps geteilt oder als lokale .bin/.gguf-Datei importiert):</string>
+    <string name="import_local_model">lokale Modelldatei importieren (.bin / .gguf)…</string>
+    <string name="importing_local_model">Modelldatei wird importiert…</string>
+    <string name="import_local_model_hint">installiert Whisper, Qwen oder Gemma offline aus einer lokalen Kopie</string>
+    <string name="model_shared_from">geteilt von %1$s</string>
+    <string name="model_installed_tap_remove">auf diesem Telefon installiert · zum Löschen tippen</string>
+    <string name="model_on_demand_mirrors">beim ersten Gebrauch geladen (mit Ausweichspiegeln)</string>
+    <string name="remove_local_model">Modelldatei aus dieser App löschen</string>
+    <string name="local_model_imported">Modell importiert: %1$s</string>
+    <string name="local_model_unrecognised">Modelldatei nicht erkannt (vollständige Whisper-.bin oder Qwen/Gemma-.gguf erwartet)</string>
     <string name="share_collection">diese Sammlung teilen…</string>
     <string name="share_favourites">meine Favoriten teilen…</string>
     <string name="share_for_users_hint">als Nachricht, Link oder Datei für andere App-Nutzer</string>
@@ -284,7 +294,7 @@
     <string name="language_doubt">Gehörte Sprache: %1$s. Gewählte Sprache: %2$s.</string>
     <string name="language_heard">gehörte Sprache: %1$s</string>
     <string name="update_catalog">Dharma-Seed-Katalog aktualisieren</string>
-    <string name="update_catalog_hint">nur manuell · lädt neue Vorträge in wenigen Sekunden</string>
+    <string name="update_catalog_hint">lädt neue Vorträge in wenigen Sekunden</string>
     <string name="catalog_stats_line">%1$d Vorträge · %2$d Lehrende · Stand %3$s</string>
     <string name="catalog_already_current">der Katalog ist bereits aktuell</string>
     <string name="sync_phase_teachers">Lehrende werden geprüft…</string>

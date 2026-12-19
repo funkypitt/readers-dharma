@@ -203,6 +203,16 @@
     <string name="read_transcribed_door">leer mis charlas transcritas</string>
     <string name="auto_update_catalog">actualización automática del catálogo</string>
     <string name="auto_update_catalog_hint">comprobación silenciosa diaria en segundo plano</string>
+    <string name="local_models_section_hint">Modelos de voz Whisper en el teléfono (descargados al transcribir con espejos de respaldo, compartidos entre apps Reader\'s o importados desde un archivo .bin / .gguf local):</string>
+    <string name="import_local_model">importar un archivo de modelo local (.bin / .gguf)…</string>
+    <string name="importing_local_model">importando archivo de modelo…</string>
+    <string name="import_local_model_hint">instala Whisper, Qwen o Gemma sin red desde una copia archivada</string>
+    <string name="model_shared_from">compartido por %1$s</string>
+    <string name="model_installed_tap_remove">instalado en este teléfono · tocar para eliminar</string>
+    <string name="model_on_demand_mirrors">se descarga en el primer uso (con espejos de respaldo)</string>
+    <string name="remove_local_model">eliminar este modelo del almacenamiento de la app</string>
+    <string name="local_model_imported">modelo importado: %1$s</string>
+    <string name="local_model_unrecognised">archivo no reconocido (se esperaba un modelo Whisper .bin o Qwen/Gemma .gguf completo)</string>
     <string name="share_collection">compartir esta colección…</string>
     <string name="share_favourites">compartir mis favoritos…</string>
     <string name="share_for_users_hint">por mensaje, enlace o archivo para otro usuario de la app</string>
@@ -284,7 +294,7 @@
     <string name="language_doubt">Idioma escuchado: %1$s. Idioma elegido: %2$s.</string>
     <string name="language_heard">idioma escuchado: %1$s</string>
     <string name="update_catalog">actualizar catálogo de Dharma Seed</string>
-    <string name="update_catalog_hint">solo manual · descarga las nuevas charlas en segundos</string>
+    <string name="update_catalog_hint">descarga las nuevas charlas en segundos</string>
     <string name="catalog_stats_line">%1$d charlas · %2$d maestros · edición %3$s</string>
     <string name="catalog_already_current">el catálogo ya está al día</string>
     <string name="sync_phase_teachers">comprobando maestros…</string>

@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,6 +34,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import com.freedomfighter.readers.speech.share.ModelFiles
 import com.freedomfighter.readersdharma.data.Backup
 import com.freedomfighter.readersdharma.data.DharmaLink
 import com.freedomfighter.readersdharma.data.Epub
@@ -100,6 +102,8 @@ class MainActivity : ComponentActivity() {
     var sharingSelection by mutableStateOf<Triple<String, String, List<Talk>>?>(null)
     var incomingSelection by mutableStateOf<SharedSelection?>(null)
     var clipboardSelectionChoice by mutableStateOf<SharedSelection?>(null)
+    var modelRefreshTick by mutableIntStateOf(0)
+    var importingLocalModel by mutableStateOf(false)
 
     private data class PendingExport(
         val name: String,
@@ -186,6 +190,30 @@ class MainActivity : ComponentActivity() {
                     toast(getString(R.string.shelf_imported))
                     Shelf.send(app)
                 }
+            }
+        }
+    }
+
+    private val readLocalModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        importingLocalModel = true
+        lifecycleScope.launch {
+            val displayName = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    }
+                }.getOrNull()
+            }
+            val slot = withContext(Dispatchers.IO) {
+                ModelFiles.importLocalUri(this@MainActivity, uri, displayName)
+            }
+            importingLocalModel = false
+            modelRefreshTick++
+            if (slot != null) {
+                toast(getString(R.string.local_model_imported, slot))
+            } else {
+                toast(getString(R.string.local_model_unrecognised))
             }
         }
     }
@@ -564,6 +592,9 @@ class MainActivity : ComponentActivity() {
     fun exportBackup() = runCatching { writeBackup.launch(Exports.BACKUP_NAME) }
     fun importBackup() = runCatching { readBackup.launch(arrayOf("*/*")) }
     fun importShelf() = runCatching { readShelf.launch(arrayOf("*/*")) }
+    fun importLocalModelFile() {
+        if (!importingLocalModel) runCatching { readLocalModel.launch(arrayOf("*/*")) }
+    }
 
     fun exportEpub(talk: Talk, translated: Boolean) {
         val st = app.store.stateOf(talk.id)

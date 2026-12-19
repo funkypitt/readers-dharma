@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.freedomfighter.readers.speech.share.ModelFiles
 import com.freedomfighter.readers.speech.summary.SummaryModel
 import com.freedomfighter.readers.speech.translate.TranslateModel
 import com.freedomfighter.readers.speech.whisper.Models
@@ -1441,9 +1442,13 @@ fun TranscribeSheet(talk: Talk, app: App, activity: MainActivity, onDismiss: () 
                     size = typo.title,
                 ) { picking = true }
                 Rule(Modifier.padding(vertical = 4.dp))
+                val modelTick = activity.modelRefreshTick
                 Models.ALL.forEach { m ->
+                    val sharedPkg = remember(modelTick, downloading) { Models.sharedFrom(context, m) }
+                    val downloaded = remember(modelTick, downloading) { Models.isDownloaded(context, m) }
                     val state = when {
-                        Models.isDownloaded(context, m) -> ""
+                        sharedPkg != null -> " · " + stringResource(R.string.model_shared_from, ModelFiles.siblingDisplayName(context, sharedPkg))
+                        downloaded -> ""
                         downloading >= 0 -> " · " + stringResource(R.string.phase_model, downloading)
                         else -> " · " + stringResource(R.string.model_not_yet)
                     }
@@ -1458,6 +1463,16 @@ fun TranscribeSheet(talk: Talk, app: App, activity: MainActivity, onDismiss: () 
                         secondary = stringResource(R.string.size_mb, m.mb) + note + state,
                         size = typo.title,
                     ) { quality = m.key }
+                }
+                val anyWhisperMissing = remember(modelTick, downloading) {
+                    Models.ALL.any { !Models.isDownloaded(context, it) }
+                }
+                if (anyWhisperMissing) {
+                    TextRow(
+                        "↓ " + stringResource(if (activity.importingLocalModel) R.string.importing_local_model else R.string.import_local_model),
+                        secondary = stringResource(R.string.import_local_model_hint),
+                        size = typo.title,
+                    ) { activity.importLocalModelFile() }
                 }
                 if (canSummarise) {
                     TextRow(
@@ -1647,6 +1662,45 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                 Small(stringResource(R.string.backup_hint), Modifier.padding(horizontal = rowPadH).padding(bottom = 6.dp), maxLines = 6)
                 TextRow(stringResource(R.string.export_backup), secondary = Exports.BACKUP_NAME, size = typo.title) { activity.exportBackup() }
                 TextRow(stringResource(R.string.import_backup), size = typo.title) { activity.importBackup() }
+
+                Rule(Modifier.padding(vertical = 8.dp))
+                val modelContext = androidx.compose.ui.platform.LocalContext.current
+                var confirmRemoveModel by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+                val modelTick = activity.modelRefreshTick
+                Small(stringResource(R.string.local_models_section_hint), Modifier.padding(horizontal = rowPadH).padding(bottom = 6.dp), maxLines = 8)
+                Models.ALL.forEach { m ->
+                    val label = stringResource(if (m == Models.HIGH) R.string.quality_high else R.string.quality_normal)
+                    val ownF = Models.file(modelContext, m)
+                    val hasOwn = remember(modelTick) { ownF.isFile && ownF.length() >= (m.mb * 900_000L) }
+                    val sharedPkg = remember(modelTick) { Models.sharedFrom(modelContext, m) }
+                    val sub = when {
+                        hasOwn -> stringResource(R.string.size_mb, m.mb) + " · " + stringResource(R.string.model_installed_tap_remove)
+                        sharedPkg != null -> stringResource(R.string.size_mb, m.mb) + " · " +
+                            stringResource(R.string.model_shared_from, ModelFiles.siblingDisplayName(modelContext, sharedPkg))
+                        else -> stringResource(R.string.size_mb, m.mb) + " · " + stringResource(R.string.model_on_demand_mirrors)
+                    }
+                    TextRow(label, secondary = sub, size = typo.title) {
+                        if (hasOwn) {
+                            confirmRemoveModel = label to {
+                                Models.remove(modelContext, m)
+                                activity.modelRefreshTick++
+                            }
+                        }
+                    }
+                }
+                TextRow(
+                    "↓ " + stringResource(if (activity.importingLocalModel) R.string.importing_local_model else R.string.import_local_model),
+                    secondary = stringResource(R.string.import_local_model_hint),
+                    size = typo.title,
+                ) { activity.importLocalModelFile() }
+
+                confirmRemoveModel?.let { (mLabel, doRemove) ->
+                    TextMenu(
+                        mLabel,
+                        listOf(MenuItem(stringResource(R.string.remove_local_model), inverted = true) { doRemove() }),
+                        onDismiss = { confirmRemoveModel = null },
+                    )
+                }
 
                 Rule(Modifier.padding(vertical = 8.dp))
                 Small(stringResource(R.string.shelf_hint), Modifier.padding(horizontal = rowPadH).padding(bottom = 6.dp), maxLines = 12)

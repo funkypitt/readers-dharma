@@ -203,6 +203,16 @@
     <string name="read_transcribed_door">lire mes causeries transcrites</string>
     <string name="auto_update_catalog">mise à jour automatique du catalogue</string>
     <string name="auto_update_catalog_hint">vérification silencieuse en arrière-plan une fois par jour</string>
+    <string name="local_models_section_hint">Modèles vocaux Whisper sur le téléphone (téléchargés à la première transcription avec miroirs de secours, partagés entre les apps Reader\'s, ou importés depuis un fichier .bin / .gguf local) :</string>
+    <string name="import_local_model">importer un fichier modèle local (.bin / .gguf)…</string>
+    <string name="importing_local_model">import du modèle en cours…</string>
+    <string name="import_local_model_hint">installe Whisper, Qwen ou Gemma hors réseau depuis une copie archivée</string>
+    <string name="model_shared_from">partagé par %1$s</string>
+    <string name="model_installed_tap_remove">installé sur ce téléphone · toucher pour supprimer</string>
+    <string name="model_on_demand_mirrors">récupéré au premier usage (avec miroirs de secours)</string>
+    <string name="remove_local_model">supprimer ce modèle du stockage de l\'app</string>
+    <string name="local_model_imported">modèle importé : %1$s</string>
+    <string name="local_model_unrecognised">fichier non reconnu (attendu : modèle Whisper .bin ou Qwen/Gemma .gguf complet)</string>
     <string name="share_collection">partager cette collection…</string>
     <string name="share_favourites">partager mes favoris…</string>
     <string name="share_for_users_hint">par message, lien ou fichier pour un autre utilisateur de l\'app</string>
@@ -284,7 +294,7 @@
     <string name="language_doubt">Langue entendue : %1$s. Langue choisie : %2$s.</string>
     <string name="language_heard">langue entendue : %1$s</string>
     <string name="update_catalog">mettre à jour le catalogue Dharma Seed</string>
-    <string name="update_catalog_hint">manuel uniquement · récupère les dernières causeries en quelques secondes</string>
+    <string name="update_catalog_hint">récupère les dernières causeries en quelques secondes</string>
     <string name="catalog_stats_line">%1$d causeries · %2$d enseignants · édition %3$s</string>
     <string name="catalog_already_current">le catalogue est déjà à jour</string>
     <string name="sync_phase_teachers">vérification des enseignants…</string>

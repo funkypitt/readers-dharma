@@ -1,0 +1,1 @@
+ offline search across 49,400+ Dharma Seed talks, 30 multilingual themes, offline listening, on-device Whisper transcription (with fallback mirrors, sibling app sharing and local .bin/.gguf import) and paginated book-style reader.
