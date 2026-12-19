@@ -226,6 +226,12 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                                 else stringResource(R.string.about_short),
                                                 maxLines = 1,
                                             )
+                                            Spacer(Modifier.height(2.dp))
+                                            Small(
+                                                stringResource(R.string.hero_reader_tagline),
+                                                color = colors.accent,
+                                                maxLines = 2,
+                                            )
                                         }
                                     }
                                     Spacer(Modifier.height(14.dp))
@@ -259,19 +265,35 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                         }
                                         append("  ▾")
                                     }
-                                    @OptIn(ExperimentalLayoutApi::class)
-                                    FlowRow(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box(Modifier.noRippleClickable { langMenu = true }) {
-                                            Pill(langPillText, accent = settings.langFilter != 0)
-                                        }
-                                        Box(Modifier.noRippleClickable { activity.openExternalUrl(DHARMASEED_DONATION_URL) }) {
-                                            Pill(stringResource(R.string.dana_pill_top))
-                                        }
+                                    Box(Modifier.noRippleClickable { langMenu = true }) {
+                                        Pill(langPillText, accent = settings.langFilter != 0)
                                     }
+                                }
+
+                                // Prominent, warm dāna card honoring Dharma Seed's volunteer work
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 5.dp)
+                                        .clip(heroShape)
+                                        .background(colors.tile)
+                                        .background(colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.08f))
+                                        .border(1.4.dp, colors.accent.copy(alpha = if (colors.isDark) 0.55f else 0.42f), heroShape)
+                                        .noRippleClickable { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
+                                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                                ) {
+                                    T(
+                                        stringResource(R.string.dana_card_title),
+                                        size = typo.title,
+                                        color = colors.accent,
+                                        heading = true,
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Small(
+                                        stringResource(R.string.dana_card_body),
+                                        color = colors.fg.copy(alpha = 0.85f),
+                                        maxLines = 3,
+                                    )
                                 }
                             }
                         }
@@ -297,7 +319,38 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                         }
 
                         item(key = "quick_actions") {
+                            val homeTransCount = remember(states) { app.store.transcribedIds().size }
                             if (colors.polished) {
+                                if (homeTransCount > 0) {
+                                    TextRow(
+                                        stringResource(R.string.read_transcribed_door),
+                                        secondary = pluralStringResource(R.plurals.talks_n, homeTransCount, homeTransCount),
+                                        size = typo.title,
+                                    ) {
+                                        nav.showTranscribedInDownloads = true
+                                        app.prefs.setView(Prefs.VIEW_DOWNLOADED)
+                                    }
+                                }
+                                TextRow(
+                                    stringResource(R.string.explore_by_theme),
+                                    secondary = stringResource(R.string.explore_by_theme_sub, Themes.ALL.size, Themes.CANONICAL.size, Themes.EMERGENT.size),
+                                    maxLines = 2,
+                                    secondaryMaxLines = 2,
+                                    size = typo.title,
+                                ) { nav.push(Screen.ThemesBrowse) }
+
+                                TextRow(
+                                    stringResource(R.string.latest_talks_door),
+                                    secondary = stringResource(R.string.latest_talks_door_sub),
+                                    size = typo.title,
+                                ) { app.prefs.setView(Prefs.VIEW_LATEST) }
+
+                                TextRow(
+                                    stringResource(R.string.view_retreats),
+                                    secondary = stringResource(R.string.retreats_door_sub),
+                                    size = typo.title,
+                                ) { app.prefs.setView(Prefs.VIEW_RETREATS) }
+
                                 TextRow(
                                     stringResource(R.string.surprise_talk),
                                     secondary = stringResource(R.string.surprise_talk_hint),
@@ -339,6 +392,12 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                     }
                                 }
                                 Rule(Modifier.padding(vertical = 4.dp))
+                                TextRow(
+                                    stringResource(R.string.dana_card_title),
+                                    secondary = stringResource(R.string.dana_card_body),
+                                    secondaryMaxLines = 2,
+                                    size = typo.title,
+                                ) { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
                                 val minLangName = if (settings.langFilter == 0) stringResource(R.string.lang_all)
                                 else DharmaLanguages.FILTERS.firstOrNull { it.id == settings.langFilter }?.name.orEmpty()
                                 TextRow(
@@ -346,11 +405,20 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                     size = typo.title,
                                 ) { langMenu = true }
                                 TextRow(
-                                    stringResource(R.string.dana_dharmaseed),
-                                    secondary = stringResource(R.string.dana_dharmaseed_hint),
+                                    stringResource(R.string.explore_by_theme),
+                                    secondary = stringResource(R.string.explore_by_theme_sub, Themes.ALL.size, Themes.CANONICAL.size, Themes.EMERGENT.size),
                                     size = typo.title,
-                                ) { activity.openExternalUrl(DHARMASEED_DONATION_URL) }
-                                Rule(Modifier.padding(vertical = 4.dp))
+                                ) { nav.push(Screen.ThemesBrowse) }
+                                TextRow(
+                                    stringResource(R.string.latest_talks_door),
+                                    secondary = stringResource(R.string.latest_talks_door_sub),
+                                    size = typo.title,
+                                ) { app.prefs.setView(Prefs.VIEW_LATEST) }
+                                TextRow(
+                                    stringResource(R.string.view_retreats),
+                                    secondary = stringResource(R.string.retreats_door_sub),
+                                    size = typo.title,
+                                ) { app.prefs.setView(Prefs.VIEW_RETREATS) }
                             }
                         }
 
@@ -371,44 +439,6 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                 ) {
                                     TextRow(kw.label, secondary = stringResource(R.string.saved_keyword_sub))
                                 }
-                            }
-                            item(key = "rule_keywords") { Rule(Modifier.padding(vertical = 6.dp)) }
-                        }
-
-                        item(key = "hdr_themes_canon") {
-                            Small(
-                                stringResource(R.string.discover_themes_canon, Themes.CANONICAL.size),
-                                Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
-                                color = if (colors.polished) colors.accent else colors.dim,
-                            )
-                        }
-                        items(Themes.CANONICAL, key = { "th_${it.key}" }) { th ->
-                            TextRow(
-                                stringResource(th.titleRes),
-                                maxLines = 2,
-                                secondaryMaxLines = 2,
-                                secondary = stringResource(th.subtitleRes),
-                            ) {
-                                nav.push(Screen.ThemeDetail(themeKey = th.key))
-                            }
-                        }
-
-                        item(key = "hdr_themes_emergent") {
-                            Spacer(Modifier.height(6.dp))
-                            Small(
-                                stringResource(R.string.discover_themes_emergent, Themes.EMERGENT.size),
-                                Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
-                                color = if (colors.polished) colors.accent else colors.dim,
-                            )
-                        }
-                        items(Themes.EMERGENT, key = { "th_${it.key}" }) { th ->
-                            TextRow(
-                                stringResource(th.titleRes),
-                                maxLines = 2,
-                                secondaryMaxLines = 2,
-                                secondary = stringResource(th.subtitleRes),
-                            ) {
-                                nav.push(Screen.ThemeDetail(themeKey = th.key))
                             }
                         }
                     }
@@ -1429,6 +1459,143 @@ fun ThemeDetailScreen(
 
         if (langMenu) {
             LanguageFilterMenu(settings.langFilter, onPick = { app.prefs.setLangFilter(it) }, onDismiss = { langMenu = false })
+        }
+        rowMenuTalk?.let { t ->
+            TalkMenu(
+                talk = t,
+                app = app,
+                activity = activity,
+                nav = nav,
+                onDismiss = { rowMenuTalk = null },
+                onPickCollection = { pickCollectionTalkId = t.id },
+                onEditNote = { editNoteTalkId = t.id },
+            )
+        }
+        pickCollectionTalkId?.let { tid ->
+            CollectionPickerSheet(talkId = tid, app = app, onDismiss = { pickCollectionTalkId = null })
+        }
+        editNoteTalkId?.let { tid ->
+            TextPrompt(
+                title = stringResource(R.string.personal_note),
+                initial = app.store.stateOf(tid).note,
+                multiline = true,
+                allowEmpty = true,
+                onDone = { txt -> activity.saveNote(tid, txt); editNoteTalkId = null },
+                onCancel = { editNoteTalkId = null },
+            )
+        }
+    }
+}
+
+@Composable
+fun ThemesBrowseScreen(nav: Nav, app: App, activity: MainActivity) {
+    val colors = LocalColors.current
+    val settings by app.prefs.settings.collectAsState()
+    val catalogVersion by app.catalog.version.collectAsState()
+    var filterText by remember { mutableStateOf("") }
+    var langMenu by remember { mutableStateOf(false) }
+    var rowMenuTalk by remember { mutableStateOf<Talk?>(null) }
+    var pickCollectionTalkId by remember { mutableStateOf<Int?>(null) }
+    var editNoteTalkId by remember { mutableStateOf<Int?>(null) }
+
+    val langCounts by produceState<Map<Int, Int>>(emptyMap(), catalogVersion) {
+        value = withContext(Dispatchers.IO) { app.catalog.languageFilterCounts() }
+    }
+
+    val needle = remember(filterText) { com.freedomfighter.readersdharma.data.QueryParser.foldAscii(filterText).trim() }
+    val canonPairs = Themes.CANONICAL.map { it to (stringResource(it.titleRes) to stringResource(it.subtitleRes)) }
+    val emergentPairs = Themes.EMERGENT.map { it to (stringResource(it.titleRes) to stringResource(it.subtitleRes)) }
+
+    val visibleCanon = remember(needle, canonPairs) {
+        if (needle.isEmpty()) canonPairs
+        else canonPairs.filter { (_, ts) ->
+            com.freedomfighter.readersdharma.data.QueryParser.foldAscii(ts.first + " " + ts.second).contains(needle)
+        }
+    }
+    val visibleEmergent = remember(needle, emergentPairs) {
+        if (needle.isEmpty()) emergentPairs
+        else emergentPairs.filter { (_, ts) ->
+            com.freedomfighter.readersdharma.data.QueryParser.foldAscii(ts.first + " " + ts.second).contains(needle)
+        }
+    }
+
+    BackHandler { nav.pop() }
+    Page {
+        Column(Modifier.fillMaxSize()) {
+            ScreenTitle(
+                stringResource(R.string.explore_by_theme),
+                onBack = { nav.pop() },
+                trailing = "⌕",
+                onTrailing = { nav.push(Screen.Search) },
+            )
+            ReaderTextField(
+                value = filterText,
+                onValueChange = { filterText = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = rowPadH, vertical = 10.dp),
+                placeholder = stringResource(R.string.filter_themes_hint, Themes.ALL.size),
+            )
+            Rule()
+            FilterBar(
+                langFilter = settings.langFilter,
+                typeFilter = "",
+                onPickLang = { langMenu = true },
+                onPickType = null,
+            )
+            LazyColumn(
+                Modifier.weight(1f),
+                state = nav.listState("themes_browse"),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 18.dp),
+            ) {
+                if (visibleCanon.isEmpty() && visibleEmergent.isEmpty()) {
+                    item(key = "empty") { Hint(stringResource(R.string.search_nothing)) }
+                }
+                if (visibleCanon.isNotEmpty()) {
+                    item(key = "hdr_canon") {
+                        Small(
+                            stringResource(R.string.discover_themes_canon, visibleCanon.size),
+                            Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
+                            color = if (colors.polished) colors.accent else colors.dim,
+                        )
+                    }
+                    items(visibleCanon, key = { "c_${it.first.key}" }) { (th, ts) ->
+                        TextRow(
+                            ts.first,
+                            maxLines = 2,
+                            secondaryMaxLines = 2,
+                            secondary = ts.second,
+                        ) { nav.push(Screen.ThemeDetail(themeKey = th.key)) }
+                    }
+                }
+                if (visibleEmergent.isNotEmpty()) {
+                    item(key = "hdr_emergent") {
+                        Spacer(Modifier.height(6.dp))
+                        Small(
+                            stringResource(R.string.discover_themes_emergent, visibleEmergent.size),
+                            Modifier.padding(horizontal = rowPadH, vertical = 10.dp),
+                            color = if (colors.polished) colors.accent else colors.dim,
+                        )
+                    }
+                    items(visibleEmergent, key = { "e_${it.first.key}" }) { (th, ts) ->
+                        TextRow(
+                            ts.first,
+                            maxLines = 2,
+                            secondaryMaxLines = 2,
+                            secondary = ts.second,
+                        ) { nav.push(Screen.ThemeDetail(themeKey = th.key)) }
+                    }
+                }
+            }
+            NowPlayingBar(app, activity, nav, onLongPress = { rowMenuTalk = it })
+            Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+        }
+
+        if (langMenu) {
+            LanguageFilterMenu(
+                current = settings.langFilter,
+                onPick = { app.prefs.setLangFilter(it) },
+                onDismiss = { langMenu = false },
+                counts = langCounts,
+            )
         }
         rowMenuTalk?.let { t ->
             TalkMenu(

@@ -9,7 +9,13 @@ import java.net.URL
 import java.util.zip.GZIPInputStream
 
 object Net {
-    const val AGENT = "Readers-Dharma/1.0 (+https://gallaz.ch/apps)"
+    const val AGENT = "Readers-Dharma/1.4 (+https://gallaz.ch/apps)"
+
+    fun online(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 
     fun open(url: String, range: Long = 0, hops: Int = 0): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection

@@ -1,0 +1,1 @@
+Première version publique : index hors ligne des 49 400+ causeries Dharma Seed, 30 thèmes multilingues, écoute hors ligne, transcription locale Whisper et lecture paginée façon livre.

@@ -56,6 +56,7 @@ import kotlinx.coroutines.withContext
 sealed class Screen {
     data object Home : Screen()
     data object Search : Screen()
+    data object ThemesBrowse : Screen()
     data class ThemeDetail(val themeKey: String = "", val customQuery: String = "", val customTitle: String = "") : Screen()
     data class TeacherDetail(val teacherId: Int) : Screen()
     data class RetreatDetail(val retreatId: Int) : Screen()

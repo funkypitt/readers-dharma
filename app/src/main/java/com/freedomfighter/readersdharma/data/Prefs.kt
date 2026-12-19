@@ -35,6 +35,7 @@ data class Settings(
     val showTeacherPhotos: Boolean = true,
     val offlineOnly: Boolean = false,
     val uninterrupted: Boolean = false,
+    val autoUpdateCatalog: Boolean = true,
     val langFilter: Int = 0,
     val typeFilter: String = "",
     val view: String = Prefs.VIEW_DISCOVER,
@@ -74,6 +75,7 @@ class Prefs(context: Context) {
             showTeacherPhotos = sp.getBoolean("show_teacher_photos", true),
             offlineOnly = sp.getBoolean("offline_only", false),
             uninterrupted = sp.getBoolean("uninterrupted", false),
+            autoUpdateCatalog = sp.getBoolean("auto_update_catalog", true),
             langFilter = sp.getInt("lang_filter", 0),
             typeFilter = sp.getString("type_filter", "") ?: "",
             defaultView = defView,
@@ -107,6 +109,7 @@ class Prefs(context: Context) {
     fun setShowTeacherPhotos(v: Boolean) = sp.edit().putBoolean("show_teacher_photos", v).apply()
     fun setOfflineOnly(v: Boolean) = sp.edit().putBoolean("offline_only", v).apply()
     fun setUninterrupted(v: Boolean) = sp.edit().putBoolean("uninterrupted", v).apply()
+    fun setAutoUpdateCatalog(v: Boolean) = sp.edit().putBoolean("auto_update_catalog", v).apply()
     fun setLangFilter(v: Int) = sp.edit().putInt("lang_filter", v).apply()
     fun setTypeFilter(v: String) = sp.edit().putString("type_filter", v).apply()
     fun setView(v: String) = sp.edit().putString("view", known(v)).apply()
@@ -135,6 +138,7 @@ class Prefs(context: Context) {
             "reader_sp" to s.readerSp,
             "book_serif" to s.bookSerif,
             "wifi_only" to s.wifiOnly,
+            "auto_update_catalog" to s.autoUpdateCatalog,
             "delete_when_played" to s.deleteWhenPlayed,
             "hide_short" to s.hideShort,
             "lang_filter" to s.langFilter,
@@ -155,6 +159,7 @@ class Prefs(context: Context) {
         (m["reader_sp"] as? Number)?.let { e.putInt("reader_sp", it.toInt()) }
         (m["book_serif"] as? Boolean)?.let { e.putBoolean("book_serif", it) }
         (m["wifi_only"] as? Boolean)?.let { e.putBoolean("wifi_only", it) }
+        (m["auto_update_catalog"] as? Boolean)?.let { e.putBoolean("auto_update_catalog", it) }
         (m["delete_when_played"] as? Boolean)?.let { e.putBoolean("delete_when_played", it) }
         (m["hide_short"] as? Boolean)?.let { e.putBoolean("hide_short", it) }
         (m["lang_filter"] as? Number)?.let { e.putInt("lang_filter", it.toInt()) }

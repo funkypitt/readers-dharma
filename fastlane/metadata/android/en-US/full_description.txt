@@ -1,0 +1,12 @@
+Reader's Dharma lets you search, listen offline, transcribe locally on your phone and read page by page like a book the 49,400+ Buddhist talks and guided meditations freely shared on Dharma Seed (dharmaseed.org).
+
+Why "Reader's" Dharma:
+• Transcribe & read like a book: transcribe any talk directly on your phone (via on-device Whisper — no audio ever leaves your device) and read it comfortably in a paginated, whole-line book reader without scrolling, or follow highlighted passages while listening. Optional on-device key-point summary, local translation, and EPUB/TXT export (including direct WebDAV export to Reader's Books).
+
+Everything works offline and respects contemplative practice:
+• Complete embedded search index: instant full-text search across 49,400+ talks, 1,240+ teachers, 4,400+ retreats and 380+ meditation centres, silently kept up to date once a day when online.
+• 30 Dhamma themes & language filtering: explore 15 subjects from the Pāli Canon (Four Noble Truths, Satipaṭṭhāna, Ānāpānasati, Brahmavihāras, Jhānas, Vipassanā, Dependent Origination, Emptiness, Nibbāna…) and 15 subjects emerging from the talks (Guided meditations, Q&A, Open awareness, Embodiment, Grief, Daily life…), filtered by spoken language (English, Français, Deutsch, Italiano, Español…).
+• Uninterrupted listening & offline mode: download talks or whole retreats for offline listening; notifications never cut speech, with an optional strict retreat mode and numbered local MP3 folder export.
+• Collections, favourites & personal notes: organise talks, share collections or favourites with friends via link or file, and support Dharma Seed and teachers directly through dāna links.
+
+Independent open-source app (MIT), not affiliated with Dharma Seed. Talks remain licensed under CC BY-NC-ND 4.0 by Dharma Seed and the teachers. Free, no ads, no account, no tracking.

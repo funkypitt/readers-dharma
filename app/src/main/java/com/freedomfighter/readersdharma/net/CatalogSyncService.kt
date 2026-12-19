@@ -40,11 +40,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 /**
- * Manual incremental synchronisation of the Dharma Seed catalogue (`/api/1/`).
+ * Incremental synchronisation of the Dharma Seed catalogue (`/api/1/`).
  *
- * Never launched automatically on app startup: only when the user explicitly taps
- * "Update Dharma Seed catalogue". Uses the stored `edition` timestamp per table so only
- * new or modified items and `x_items` deletions are transferred.
+ * Uses the stored `edition` timestamp per table so only new or modified items and `x_items`
+ * deletions are transferred (a few kilobytes in 1–3 seconds). Can run either:
+ * - silently in the background once every 24h on app launch ([syncSilentlyIfDue], no foreground
+ *   notification, notifying only when new talks actually arrived), or
+ * - interactively via this ForegroundService when the listener taps "Update Dharma Seed catalogue".
  */
 class CatalogSyncService : Service() {
     private val cancelled = AtomicBoolean(false)
@@ -52,13 +54,6 @@ class CatalogSyncService : Service() {
     private var lastStartId = 0
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val app get() = application as App
-
-    private val http by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(25, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .build()
-    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -82,12 +77,24 @@ class CatalogSyncService : Service() {
     }
 
     private suspend fun runSync() {
+        silentCancelled.set(true)
         Live.running = true
         Live.error = ""
         Live.summary = ""
         Live.percent = 0
+        var acquired = false
         try {
-            val addedTalks = withContext(Dispatchers.IO) { syncAll() }
+            withContext(Dispatchers.IO) {
+                var spins = 0
+                while (!syncMutex.compareAndSet(false, true) && spins < 40) {
+                    Thread.sleep(100)
+                    spins++
+                }
+                acquired = true
+            }
+            val addedTalks = withContext(Dispatchers.IO) {
+                Engine(app, cancelled) { phaseRes, pct -> updateStatus(getString(phaseRes), pct) }.syncAll()
+            }
             if (!cancelled.get()) {
                 app.catalog.notifyUpdated()
                 Live.summary = if (addedTalks > 0) {
@@ -101,6 +108,7 @@ class CatalogSyncService : Service() {
                 Live.error = Errors.describe(this@CatalogSyncService, e, R.string.error_refresh).take(300)
             }
         } finally {
+            if (acquired) syncMutex.set(false)
             Live.running = false
             Live.phase = ""
             Live.percent = 0
@@ -108,12 +116,24 @@ class CatalogSyncService : Service() {
         }
     }
 
-    private fun syncAll(): Int {
+    private class Engine(
+        private val app: App,
+        private val cancelled: AtomicBoolean,
+        private val onStatus: (Int, Int) -> Unit = { _, _ -> },
+    ) {
+        private val http by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(35, TimeUnit.SECONDS)
+                .build()
+        }
+
+        fun syncAll(): Int {
         val db = app.catalog.db()
         var ftsNeedsRebuild = false
 
         // 1. Teachers
-        updateStatus(getString(R.string.sync_phase_teachers), 10)
+        onStatus(R.string.sync_phase_teachers, 10)
         val tDelta = fetchDelta("teachers", app.catalog.getMeta("edition_teachers"))
         if (cancelled.get()) return 0
         if (tDelta.ids.isNotEmpty() || tDelta.deletedIds.isNotEmpty()) {
@@ -146,7 +166,7 @@ class CatalogSyncService : Service() {
         }
 
         // 2. Venues
-        updateStatus(getString(R.string.sync_phase_venues), 25)
+        onStatus(R.string.sync_phase_venues, 25)
         val vDelta = fetchDelta("venues", app.catalog.getMeta("edition_venues"))
         if (cancelled.get()) return 0
         if (vDelta.ids.isNotEmpty() || vDelta.deletedIds.isNotEmpty()) {
@@ -178,7 +198,7 @@ class CatalogSyncService : Service() {
         }
 
         // 3. Retreats
-        updateStatus(getString(R.string.sync_phase_retreats), 40)
+        onStatus(R.string.sync_phase_retreats, 40)
         val rDelta = fetchDelta("retreats", app.catalog.getMeta("edition_retreats"))
         if (cancelled.get()) return 0
         if (rDelta.ids.isNotEmpty() || rDelta.deletedIds.isNotEmpty()) {
@@ -209,7 +229,7 @@ class CatalogSyncService : Service() {
         }
 
         // 4. Talks
-        updateStatus(getString(R.string.sync_phase_talks), 55)
+        onStatus(R.string.sync_phase_talks, 55)
         val tkDelta = fetchDelta("talks", app.catalog.getMeta("edition_talks"))
         if (cancelled.get()) return 0
         var newlyInserted = 0
@@ -239,7 +259,7 @@ class CatalogSyncService : Service() {
                 }
                 val totalBatches = ((tkDelta.ids.size + 499) / 500).coerceAtLeast(1)
                 fetchDetails("talks", tkDelta.ids, onBatch = { idx ->
-                    updateStatus(getString(R.string.sync_phase_talks), 55 + (idx * 35 / totalBatches))
+                    onStatus(R.string.sync_phase_talks, 55 + (idx * 35 / totalBatches))
                 }) { _, obj ->
                     val id = obj.getInt("id")
                     val title = obj.optString("title", "").trim()
@@ -300,7 +320,7 @@ class CatalogSyncService : Service() {
                     }
                 }
 
-                updateStatus(getString(R.string.sync_phase_indexing), 92)
+                onStatus(R.string.sync_phase_indexing, 92)
                 if (ftsNeedsRebuild) {
                     db.execSQL("INSERT INTO talks_fts(talks_fts) VALUES('rebuild')")
                 } else if (insertedIds.isNotEmpty()) {
@@ -426,6 +446,7 @@ class CatalogSyncService : Service() {
         }
         return 0L
     }
+    }
 
     private fun updateStatus(phase: String, percent: Int) {
         Live.phase = phase
@@ -510,6 +531,9 @@ class CatalogSyncService : Service() {
         const val ACTION_CANCEL = "com.freedomfighter.readersdharma.SYNC_CANCEL"
         private const val CHANNEL_ID = "catalog_sync"
         private const val NOTIF_ID = 10
+        private const val AUTO_SYNC_INTERVAL_MS = 20L * 3600_000L
+        private val syncMutex = AtomicBoolean(false)
+        private val silentCancelled = AtomicBoolean(false)
 
         fun start(ctx: Context) {
             if (!Live.running) {
@@ -525,6 +549,35 @@ class CatalogSyncService : Service() {
                     ctx,
                     Intent(ctx, CatalogSyncService::class.java).setAction(ACTION_CANCEL),
                 )
+            }
+        }
+
+        /**
+         * Quietly refreshes the Dharma Seed catalogue in the background at most once per day
+         * when online, without posting a ForegroundService notification or bothering the listener
+         * on offline/already-up-to-date runs.
+         */
+        suspend fun syncSilentlyIfDue(app: App) {
+            val s = app.prefs.settings.value
+            if (!s.autoUpdateCatalog || s.offlineOnly) return
+            if (s.wifiOnly && !Net.unmetered(app)) return
+            if (!Net.online(app) || Live.running) return
+            val lastMs = withContext(Dispatchers.IO) {
+                app.catalog.getMeta("last_sync_ms").toLongOrNull() ?: 0L
+            }
+            if (System.currentTimeMillis() - lastMs < AUTO_SYNC_INTERVAL_MS) return
+            if (!syncMutex.compareAndSet(false, true)) return
+            silentCancelled.set(false)
+            try {
+                val added = withContext(Dispatchers.IO) {
+                    runCatching { Engine(app, silentCancelled).syncAll() }.getOrDefault(-1)
+                }
+                if (added > 0 && !silentCancelled.get()) {
+                    app.catalog.notifyUpdated()
+                    Live.summary = app.resources.getQuantityString(R.plurals.catalog_updated_new, added, added)
+                }
+            } finally {
+                syncMutex.set(false)
             }
         }
     }

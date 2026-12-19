@@ -1620,6 +1620,11 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                 ) {
                     if (syncLive.running) activity.cancelSyncCatalog() else activity.syncCatalog()
                 }
+                SettingRow(
+                    R.string.auto_update_catalog,
+                    onOff(s.autoUpdateCatalog),
+                    secondary = R.string.auto_update_catalog_hint,
+                ) { app.prefs.setAutoUpdateCatalog(!s.autoUpdateCatalog) }
 
                 SettingRow(R.string.wifi_only, onOff(s.wifiOnly)) { app.prefs.setWifiOnly(!s.wifiOnly) }
                 SettingRow(

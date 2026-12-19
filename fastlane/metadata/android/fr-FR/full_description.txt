@@ -1,0 +1,12 @@
+Reader's Dharma permet de chercher, écouter hors ligne, transcrire localement sur le téléphone et lire page par page comme un livre les plus de 49 400 causeries et méditations guidées offertes sur Dharma Seed (dharmaseed.org).
+
+Pourquoi « Reader's » Dharma :
+• Transcrire et lire comme un livre : transcrivez n'importe quelle causerie directement sur votre téléphone (Whisper embarqué — aucun audio ne quitte l'appareil) et lisez-la paisiblement dans une vraie liseuse paginée sans défilement, ou suivez le texte synchronisé pendant l'écoute. Résumé local des points-clés, traduction sur l'appareil et export EPUB/TXT (avec envoi WebDAV optionnel vers Reader's Books).
+
+Pensé pour la pratique et le hors-ligne :
+• Catalogue complet embarqué : recherche plein texte instantanée hors ligne parmi 49 400+ causeries, 1 240+ enseignants, 4 400+ retraites et 380+ centres, actualisé silencieusement une fois par jour en ligne.
+• 30 thèmes du Dharma & filtre par langue : 15 enseignements du Canon pāli (Quatre nobles vérités, Satipaṭṭhāna, Ānāpānasati, Brahmavihāras, Jhānas, Vipassanā, Coproduction conditionnée, Vacuité, Nibbāna…) et 15 sujets émergeant des causeries (Méditations guidées, Questions & réponses, Conscience ouverte, Corps habité, Deuil, Vie quotidienne…), filtrables par langue parlée (Français, English, Deutsch, Italiano, Español, Schwyzerdütsch…).
+• Écoute continue & mode hors ligne : téléchargement en un geste d'une causerie ou d'une retraite entière ; les notifications ne coupent jamais la voix, avec mode retraite ininterrompu et export MP3 numéroté vers un dossier local.
+• Collections, favoris, notes personnelles, partage facile de sélections entre utilisateurs et liens directs de dāna pour soutenir Dharma Seed et les enseignants.
+
+Application libre indépendante (MIT), non affiliée à Dharma Seed. Les enregistrements demeurent sous licence CC BY-NC-ND 4.0. Gratuite, sans publicité, sans compte et sans pistage.

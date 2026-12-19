@@ -1,0 +1,1 @@
+First public release: offline search across 49,400+ Dharma Seed talks, 30 multilingual themes, offline listening, on-device Whisper transcription and paginated book-style reader.

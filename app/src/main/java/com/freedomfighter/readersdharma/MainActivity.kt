@@ -70,6 +70,7 @@ import com.freedomfighter.readersdharma.ui.TeacherScreen
 import com.freedomfighter.readersdharma.ui.TextMenu
 import com.freedomfighter.readersdharma.ui.TextScreen
 import com.freedomfighter.readersdharma.ui.ThemeDetailScreen
+import com.freedomfighter.readersdharma.ui.ThemesBrowseScreen
 import com.freedomfighter.readersdharma.ui.VenueScreen
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
@@ -272,6 +273,10 @@ class MainActivity : ComponentActivity() {
                         delay(250)
                     }
                 }
+                LaunchedEffect(Unit) {
+                    delay(2500)
+                    CatalogSyncService.syncSilentlyIfDue(app)
+                }
                 LaunchedEffect(CatalogSyncService.Live.summary, CatalogSyncService.Live.error) {
                     if (CatalogSyncService.Live.summary.isNotBlank()) {
                         toast(CatalogSyncService.Live.summary)
@@ -286,6 +291,7 @@ class MainActivity : ComponentActivity() {
                 when (val screen = nav.current) {
                     Screen.Home -> HomeScreen(nav, app, activity)
                     Screen.Search -> SearchScreen(nav, app, activity)
+                    Screen.ThemesBrowse -> ThemesBrowseScreen(nav, app, activity)
                     is Screen.ThemeDetail -> ThemeDetailScreen(nav, app, activity, screen.themeKey, screen.customQuery, screen.customTitle)
                     is Screen.TeacherDetail -> TeacherScreen(nav, app, activity, screen.teacherId)
                     is Screen.RetreatDetail -> RetreatScreen(nav, app, activity, screen.retreatId)
