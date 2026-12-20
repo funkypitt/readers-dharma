@@ -1,0 +1,1 @@
+Une causerie ouverte par un lien alors qu'une autre était à l'écran affiche maintenant sa propre description. L'application est plus légère et s'installe plus vite.

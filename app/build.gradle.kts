@@ -16,8 +16,8 @@ android {
         applicationId = "com.freedomfighter.readersdharma"
         minSdk = 29
         targetSdk = 36
-        versionCode = if (playStore) 7 else 6
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.4.2"
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("boolean", "PLAY_STORE", playStore.toString())
     }
@@ -27,7 +27,9 @@ android {
             ndk { abiFilters += listOf("x86_64") }
         }
         release {
-            isMinifyEnabled = false
+            // Google Play requires optimised, obfuscated code from February 2027. Resources are left whole.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 

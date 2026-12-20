@@ -1,0 +1,1 @@
+A talk opened from a link while another talk was on screen now shows its own description and details. The app is smaller and quicker to install.
