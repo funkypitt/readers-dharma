@@ -9,8 +9,7 @@ import java.util.Locale
 enum class ThemeMode {
     DOUCEUR_SYSTEM, DOUCEUR_LIGHT, DOUCEUR_DARK,
     BODHI_LIGHT, BODHI_NIGHT,
-    DARK, LIGHT, SYSTEM,
-    LAVANDE, SAUGE, NORDIQUE, TERRACOTTA, COQUETTE, MILITANTE, TORRIDE, NATURE,
+    DARK, LIGHT,
 }
 
 enum class LookMode { AUTO, POLISHED, MINIMAL }
@@ -46,14 +45,19 @@ data class Settings(
     val shelfError: String = "",
 )
 
-class Prefs(context: Context) {
+// SharedPreferences holds its listeners weakly. Prefs is the listener itself, so it lives as long as the app does:
+// a listener kept only in a private field is dropped by R8, then collected, and settings stop taking effect.
+class Prefs(context: Context) : SharedPreferences.OnSharedPreferenceChangeListener {
     private val sp: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _settings = MutableStateFlow(read())
     val settings: StateFlow<Settings> = _settings
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> _settings.value = read() }
 
     init {
-        sp.registerOnSharedPreferenceChangeListener(listener)
+        sp.registerOnSharedPreferenceChangeListener(this)
+    }
+
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        _settings.value = read()
     }
 
     private fun read(): Settings {

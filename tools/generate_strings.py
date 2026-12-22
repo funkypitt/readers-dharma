@@ -187,12 +187,6 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "pt": "temas que emergem das palestras (%1$d)",
         "ru": "темы из живых бесед (%1$d)",
     },
-    "surprise_talk": {
-        "en": "random talk", "fr": "au hasard", "de": "Zufallsvortrag", "es": "charla al azar", "pt": "palestra ao acaso", "ru": "случайная беседа",
-    },
-    "surprise_talk_hint": {
-        "en": "one talk from the archive", "fr": "une causerie tirée des archives", "de": "ein Vortrag aus dem Archiv", "es": "una charla del archivo", "pt": "uma palestra do arquivo", "ru": "одна беседа из архива",
-    },
     "search": {
         "en": "search", "fr": "chercher", "de": "suchen", "es": "buscar", "pt": "procurar", "ru": "поиск",
     },
@@ -1749,9 +1743,6 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "pt": "tinta clássica da série Reader's",
         "ru": "классические чернила серии Reader's",
     },
-    "theme_system": {
-        "en": "as the phone", "fr": "comme le téléphone", "de": "wie das Telefon", "es": "como el teléfono", "pt": "como o telemóvel", "ru": "как в системе",
-    },
     "theme_bodhi_night": {
         "en": "bodhi night",
         "fr": "bodhi nuit",
@@ -1769,12 +1760,12 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "ru": "бодхи светлый",
     },
     "choose_theme_hint": {
-        "en": "minimal inks, polished Bodhi themes and Plume palettes",
-        "fr": "encres épurées, thèmes Bodhi soignés et palettes Plume",
-        "de": "schlichte Tinten, edle Bodhi-Themen und Plume-Paletten",
-        "es": "tintas sobrias, temas Bodhi cuidados y paletas Plume",
-        "pt": "tintas sóbrias, temas Bodhi cuidados e paletas Plume",
-        "ru": "строгие чернила, темы Бодхи и палитры Plume",
+        "en": "gentle parchment, Bodhi themes, or plain black and white",
+        "fr": "parchemin doux, thèmes Bodhi, ou noir et blanc tout simple",
+        "de": "sanftes Pergament, Bodhi-Themen oder schlichtes Schwarz-Weiß",
+        "es": "pergamino suave, temas Bodhi o simple blanco y negro",
+        "pt": "pergaminho suave, temas Bodhi ou simples preto e branco",
+        "ru": "мягкий пергамент, темы Бодхи или простые чёрный и белый",
     },
     "look_label": {
         "en": "visual style", "fr": "style visuel", "de": "Darstellung", "es": "estilo visual", "pt": "estilo visual", "ru": "оформление",
@@ -1787,30 +1778,6 @@ STRINGS: dict[str, dict[str, str] | str] = {
     },
     "look_minimal": {
         "en": "minimal", "fr": "épuré", "de": "schlicht", "es": "sobrio", "pt": "sóbrio", "ru": "строгое",
-    },
-    "theme_lavande": {
-        "en": "lavender", "fr": "lavande", "de": "Lavendel", "es": "lavanda", "pt": "lavanda", "ru": "лаванда",
-    },
-    "theme_sauge": {
-        "en": "sage", "fr": "sauge", "de": "Salbei", "es": "salvia", "pt": "sálvia", "ru": "шалфей",
-    },
-    "theme_nordique": {
-        "en": "nordic", "fr": "nordique", "de": "Nordisch", "es": "nórdico", "pt": "nórdico", "ru": "нордический",
-    },
-    "theme_terracotta": {
-        "en": "terracotta", "fr": "terracotta", "de": "Terrakotta", "es": "terracota", "pt": "terracota", "ru": "терракота",
-    },
-    "theme_coquette": {
-        "en": "coquette", "fr": "coquette", "de": "Kokett", "es": "coqueta", "pt": "coquete", "ru": "кокетка",
-    },
-    "theme_militante": {
-        "en": "activist", "fr": "militante", "de": "Engagiert", "es": "militante", "pt": "militante", "ru": "активист",
-    },
-    "theme_torride": {
-        "en": "sultry", "fr": "torride", "de": "Glut", "es": "tórrido", "pt": "tórrido", "ru": "зной",
-    },
-    "theme_nature": {
-        "en": "nature", "fr": "nature", "de": "Natur", "es": "naturaleza", "pt": "natureza", "ru": "природа",
     },
     "text_size": {
         "en": "text size", "fr": "taille du texte", "de": "Textgröße", "es": "tamaño de texto", "pt": "tamanho do texto", "ru": "размер текста",

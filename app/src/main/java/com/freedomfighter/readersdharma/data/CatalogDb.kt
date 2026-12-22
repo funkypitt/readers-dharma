@@ -275,15 +275,6 @@ class CatalogDb(private val context: Context) {
         return queryTalks("SELECT $TALK_COLS FROM talks $whereSql $orderSql LIMIT $limit", args.toTypedArray())
     }
 
-    fun randomTalk(langFilter: Int = 0, typeFilter: String = "", hideShort: Boolean = true): Talk? {
-        val where = ArrayList<String>()
-        val args = ArrayList<String>()
-        appendFilters(where, args, langFilter, typeFilter, hideShort)
-        val whereSql = if (where.isEmpty()) "" else "WHERE " + where.joinToString(" AND ")
-        val list = queryTalks("SELECT $TALK_COLS FROM talks $whereSql ORDER BY RANDOM() LIMIT 1", args.toTypedArray())
-        return list.firstOrNull()
-    }
-
     fun teachers(
         query: String = "",
         sort: TeacherSort = TeacherSort.TALKS,

@@ -1,0 +1,1 @@
+Changing a setting (colours, look, text size and the others) takes effect at once again: in 1.4.2 it could wait until the app was restarted. The colour list is shorter: gentle parchment, the Bodhi themes and plain black or white; if you used another one, the app returns to the default. The "random talk" card has left the home screen.

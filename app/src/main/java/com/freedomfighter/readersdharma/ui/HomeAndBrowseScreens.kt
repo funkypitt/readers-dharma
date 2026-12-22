@@ -351,46 +351,12 @@ fun HomeScreen(nav: Nav, app: App, activity: MainActivity) {
                                     size = typo.title,
                                 ) { app.prefs.setView(Prefs.VIEW_RETREATS) }
 
-                                TextRow(
-                                    stringResource(R.string.surprise_talk),
-                                    secondary = stringResource(R.string.surprise_talk_hint),
-                                    size = typo.title,
-                                ) {
-                                    scope.launch {
-                                        val rnd = withContext(Dispatchers.IO) {
-                                            app.catalog.randomTalk(settings.langFilter, settings.typeFilter, hideShort = true)
-                                        }
-                                        if (rnd != null) activity.openTalk(rnd)
-                                    }
-                                }
                             } else {
-                                Row(Modifier.fillMaxWidth()) {
-                                    Box(Modifier.weight(1f)) {
-                                        Side(end = false) {
-                                            TextRow(
-                                                stringResource(R.string.search),
-                                                secondary = stringResource(R.string.search_short_hint),
-                                                size = typo.title,
-                                            ) { nav.push(Screen.Search) }
-                                        }
-                                    }
-                                    Box(Modifier.weight(1f)) {
-                                        Side(start = false) {
-                                            TextRow(
-                                                stringResource(R.string.surprise_talk),
-                                                secondary = stringResource(R.string.surprise_talk_hint),
-                                                size = typo.title,
-                                            ) {
-                                                scope.launch {
-                                                    val rnd = withContext(Dispatchers.IO) {
-                                                        app.catalog.randomTalk(settings.langFilter, settings.typeFilter, hideShort = true)
-                                                    }
-                                                    if (rnd != null) activity.openTalk(rnd)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                TextRow(
+                                    stringResource(R.string.search),
+                                    secondary = stringResource(R.string.search_short_hint),
+                                    size = typo.title,
+                                ) { nav.push(Screen.Search) }
                                 Rule(Modifier.padding(vertical = 4.dp))
                                 TextRow(
                                     stringResource(R.string.dana_card_title),
@@ -1087,15 +1053,6 @@ fun ThemePickerMenu(current: ThemeMode, onPick: (ThemeMode) -> Unit, onDismiss: 
         ThemeMode.BODHI_NIGHT,
         ThemeMode.DARK,
         ThemeMode.LIGHT,
-        ThemeMode.SYSTEM,
-        ThemeMode.LAVANDE,
-        ThemeMode.SAUGE,
-        ThemeMode.NORDIQUE,
-        ThemeMode.TERRACOTTA,
-        ThemeMode.COQUETTE,
-        ThemeMode.MILITANTE,
-        ThemeMode.TORRIDE,
-        ThemeMode.NATURE,
     )
     val douceurHint = stringResource(R.string.theme_douceur_hint)
     val polishedHint = stringResource(R.string.look_polished)
@@ -1106,7 +1063,7 @@ fun ThemePickerMenu(current: ThemeMode, onPick: (ThemeMode) -> Unit, onDismiss: 
             val sub = when (mode) {
                 ThemeMode.DOUCEUR_SYSTEM, ThemeMode.DOUCEUR_LIGHT, ThemeMode.DOUCEUR_DARK -> douceurHint
                 ThemeMode.BODHI_LIGHT, ThemeMode.BODHI_NIGHT -> polishedHint
-                ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.SYSTEM -> readersHint
+                ThemeMode.DARK, ThemeMode.LIGHT -> readersHint
                 else -> null
             }
             MenuItem(

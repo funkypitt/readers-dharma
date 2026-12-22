@@ -136,12 +136,12 @@ class DharmaCoreTest {
 
         val backupRaw = JSONObject()
             .put("format", "readers-dharma-backup")
-            .put("settings", JSONObject().put("theme", "SAUGE").put("speed", 1.25))
+            .put("settings", JSONObject().put("theme", "BODHI_NIGHT").put("speed", 1.25))
             .put("user", JSONObject().put("followedTeachers", org.json.JSONArray().put(210)))
             .toString()
         val parsed = Backup.parse(backupRaw)
         assertNotNull(parsed)
-        assertEquals("SAUGE", parsed!!.settings["theme"])
+        assertEquals("BODHI_NIGHT", parsed!!.settings["theme"])
     }
 
     @Test
