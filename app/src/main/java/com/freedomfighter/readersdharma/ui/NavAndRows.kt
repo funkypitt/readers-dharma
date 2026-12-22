@@ -249,6 +249,7 @@ fun TalkRow(
             val lenStr = when {
                 DownloadService.Live.id == talk.id -> stringResource(R.string.downloading, DownloadService.Live.percent)
                 talk.id in DownloadService.Live.waiting -> stringResource(R.string.download_waiting)
+                DownloadService.Live.errorId == talk.id && DownloadService.Live.error.isNotBlank() -> DownloadService.Live.error
                 st?.state == PlayState.PLAYED -> stringResource(R.string.played)
                 position > 0 && duration > 0 -> stringResource(R.string.left_to_hear, spoken(context, (duration - position).coerceAtLeast(0)))
                 duration > 0 -> spoken(context, duration)
@@ -291,7 +292,9 @@ fun TalkRow(
                         waiting = isWaiting,
                         size = 40.dp,
                     ) {
-                        if (!isPlaying) rowTappedPlay = true
+                        if (!isPlaying && (st?.downloaded == true || !app.prefs.settings.value.offlineOnly)) {
+                            rowTappedPlay = true
+                        }
                         if (isCurrent) activity.toggle() else activity.play(talk)
                     }
                 }

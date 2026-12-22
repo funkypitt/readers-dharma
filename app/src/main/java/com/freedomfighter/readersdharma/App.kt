@@ -27,7 +27,7 @@ class App : Application() {
         catalog = CatalogDb(this)
         store = UserStore(this)
         Exports.cleanUp(this)
-        // Unpack the offline SQLite catalogue in the background (no network traffic ever starts on launch).
+        // Unpack the offline SQLite catalogue in the background; WebDAV delivery runs only if configured, online and allowed.
         scope.launch {
             runCatching { catalog.db() }
             Shelf.send(this@App)

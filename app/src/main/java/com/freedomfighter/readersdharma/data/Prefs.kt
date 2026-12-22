@@ -2,6 +2,7 @@ package com.freedomfighter.readersdharma.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.freedomfighter.readersdharma.widget.LastWidgets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -48,7 +49,8 @@ data class Settings(
 // SharedPreferences holds its listeners weakly. Prefs is the listener itself, so it lives as long as the app does:
 // a listener kept only in a private field is dropped by R8, then collected, and settings stop taking effect.
 class Prefs(context: Context) : SharedPreferences.OnSharedPreferenceChangeListener {
-    private val sp: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val appContext: Context = context.applicationContext
+    private val sp: SharedPreferences = appContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _settings = MutableStateFlow(read())
     val settings: StateFlow<Settings> = _settings
 
@@ -58,6 +60,9 @@ class Prefs(context: Context) : SharedPreferences.OnSharedPreferenceChangeListen
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         _settings.value = read()
+        if (key == null || key == "theme") {
+            runCatching { LastWidgets.refresh(appContext) }
+        }
     }
 
     private fun read(): Settings {
@@ -141,10 +146,14 @@ class Prefs(context: Context) : SharedPreferences.OnSharedPreferenceChangeListen
             "speed" to s.speed,
             "reader_sp" to s.readerSp,
             "book_serif" to s.bookSerif,
+            "summary_on_transcribe" to s.summaryOnTranscribe,
             "wifi_only" to s.wifiOnly,
             "auto_update_catalog" to s.autoUpdateCatalog,
             "delete_when_played" to s.deleteWhenPlayed,
             "hide_short" to s.hideShort,
+            "show_teacher_photos" to s.showTeacherPhotos,
+            "offline_only" to s.offlineOnly,
+            "uninterrupted" to s.uninterrupted,
             "lang_filter" to s.langFilter,
             "type_filter" to s.typeFilter,
             "default_view" to s.defaultView,
@@ -162,10 +171,14 @@ class Prefs(context: Context) : SharedPreferences.OnSharedPreferenceChangeListen
         (m["speed"] as? Number)?.let { e.putFloat("speed", it.toFloat()) }
         (m["reader_sp"] as? Number)?.let { e.putInt("reader_sp", it.toInt()) }
         (m["book_serif"] as? Boolean)?.let { e.putBoolean("book_serif", it) }
+        (m["summary_on_transcribe"] as? Boolean)?.let { e.putBoolean("summary_on_transcribe", it) }
         (m["wifi_only"] as? Boolean)?.let { e.putBoolean("wifi_only", it) }
         (m["auto_update_catalog"] as? Boolean)?.let { e.putBoolean("auto_update_catalog", it) }
         (m["delete_when_played"] as? Boolean)?.let { e.putBoolean("delete_when_played", it) }
         (m["hide_short"] as? Boolean)?.let { e.putBoolean("hide_short", it) }
+        (m["show_teacher_photos"] as? Boolean)?.let { e.putBoolean("show_teacher_photos", it) }
+        (m["offline_only"] as? Boolean)?.let { e.putBoolean("offline_only", it) }
+        (m["uninterrupted"] as? Boolean)?.let { e.putBoolean("uninterrupted", it) }
         (m["lang_filter"] as? Number)?.let { e.putInt("lang_filter", it.toInt()) }
         (m["type_filter"] as? String)?.let { e.putString("type_filter", it) }
         (m["default_view"] as? String)?.let { e.putString("default_view", known(it)) }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Reader\'s Dharma</string>
+    <string name="app_name" translatable="false">Reader\'s Dharma</string>
     <string name="back5">−5 s</string>
     <string name="fwd10">+10 s</string>
     <string name="fwd30">+30 s</string>
@@ -41,7 +41,6 @@
     <string name="hero_archive_title">Dharma Seed Archive</string>
     <string name="hero_archive_sub">%1$d talks · %2$d teachers · offline</string>
     <string name="continue_listening">continue listening</string>
-    <string name="discover_by_themes">explore by Dhamma themes</string>
     <string name="discover_themes_canon">from the Pāli Canon (%1$d)</string>
     <string name="discover_themes_emergent">emerging from the talks (%1$d)</string>
     <string name="search">search</string>
@@ -189,7 +188,6 @@
     <string name="retreat_apps_direct_hint">%1$d MP3 downloaded directly to folder · Retreat Player / Timer</string>
     <string name="retreat_apps_mixed_hint">%1$d offline + %2$d downloaded on export · Retreat Player / Timer</string>
     <string name="export_folder_progress">exporting MP3 %1$d / %2$d (%3$d%%)…</string>
-    <string name="dana_pill_top">support · dāna ↗</string>
     <string name="hero_reader_tagline">listen, transcribe on-device &amp; read page by page like a book</string>
     <string name="dana_card_title">Support Dharma Seed (dāna)  ↗</string>
     <string name="dana_card_body">These teachings are offered freely thanks to generosity — support the Dharma Seed team</string>
@@ -202,7 +200,7 @@
     <string name="read_transcribed_door">read my transcribed talks</string>
     <string name="auto_update_catalog">automatic catalogue refresh</string>
     <string name="auto_update_catalog_hint">silent daily check in the background when online</string>
-    <string name="local_models_section_hint">On-device Whisper speech models (downloaded on first transcription with automatic fallback mirrors, shared across Reader\'s apps, or imported from a local .bin / .gguf file):</string>
+    <string name="local_models_section_hint">On-device speech, summary and translation models (downloaded on first use with automatic fallback mirrors, shared across Reader\'s apps, or imported from a local .bin / .gguf file):</string>
     <string name="import_local_model">import a local model file (.bin / .gguf)…</string>
     <string name="importing_local_model">importing model file…</string>
     <string name="import_local_model_hint">installs Whisper, Qwen or Gemma offline from an archived copy</string>
@@ -249,7 +247,7 @@
     <string name="phase_waiting">waiting</string>
     <string name="stop_transcription">tap to stop</string>
     <string name="transcribe">write down what is said</string>
-    <string name="transcribe_hint">100% on the phone · private, nothing leaves your device</string>
+    <string name="transcribe_hint" formatted="false">100% on the phone · private, nothing leaves your device</string>
     <string name="transcribe_needs_file">download the talk first (tap to download)</string>
     <string name="transcribe_again">write it down again</string>
     <string name="transcript_word">text</string>
@@ -356,6 +354,7 @@
     <string name="about_license">Independent application, not affiliated with Dharma Seed. Talks remain the property of their teachers and are offered by Dharma Seed (501(c)(3) non-profit, dharmaseed.org) under Creative Commons CC BY-NC-ND 4.0. Transcription, summaries and translations run entirely on your phone for personal study.</string>
     <string name="error_download_cut">download cut short — try again to carry on</string>
     <string name="error_no_space">not enough space: %1$d MB needed</string>
+    <string name="not_enough_free_memory">not enough free memory right now; close other apps and try again</string>
     <string name="error_no_audio">no sound in this file</string>
     <string name="error_download_http">download refused (HTTP %1$d)</string>
     <string name="error_server_http">the server answered with an error (HTTP %1$d)</string>

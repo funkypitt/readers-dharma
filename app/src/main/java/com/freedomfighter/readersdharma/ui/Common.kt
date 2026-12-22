@@ -1,6 +1,9 @@
 package com.freedomfighter.readersdharma.ui
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -82,8 +85,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.freedomfighter.readersdharma.MainActivity
 import com.freedomfighter.readersdharma.R
 import com.freedomfighter.readersdharma.data.Chapters
+import com.freedomfighter.readersdharma.data.SharedSelection
+import com.freedomfighter.readersdharma.data.parseDharmaLink
 import com.freedomfighter.readersdharma.data.teacherInitials
 import com.freedomfighter.readersdharma.net.TeacherPhotos
 import kotlin.math.cos
@@ -710,8 +716,10 @@ fun LinkedText(
                     }
                     val url = linkAt(where) ?: return@detectTapGestures
                     val full = if (url.startsWith("http", true)) url else "https://$url"
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(full)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    if (context is MainActivity && (SharedSelection.parseAny(full) != null || parseDharmaLink(full) != null)) {
+                        context.openSharedText(full)
+                    } else {
+                        openBrowserUrl(context, full)
                     }
                 },
                 onLongPress = { where ->
@@ -1016,6 +1024,43 @@ fun Modifier.pressable(
         onClick = onClick,
     )
 )
+
+fun openBrowserUrl(context: Context, rawUrl: String) {
+    val clean = rawUrl.trim()
+    if (clean.isEmpty()) return
+    val full = if (clean.startsWith("http://", true) || clean.startsWith("https://", true)) clean else "https://$clean"
+    val uri = Uri.parse(full)
+    val base = Intent(Intent.ACTION_VIEW, uri)
+        .addCategory(Intent.CATEGORY_BROWSABLE)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val pm = context.packageManager
+    val handlers = runCatching { pm.queryIntentActivities(base, 0) }.getOrDefault(emptyList())
+    val selfMatches = handlers.any { it.activityInfo?.packageName == context.packageName }
+    if (!selfMatches) {
+        runCatching { context.startActivity(base) }
+        return
+    }
+    val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org")).addCategory(Intent.CATEGORY_BROWSABLE)
+    val defaultBrowser = runCatching {
+        pm.resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+    }.getOrNull()?.takeIf {
+        it.isNotBlank() && it != context.packageName && it != "android" &&
+            handlers.any { h -> h.activityInfo?.packageName == it }
+    }
+    if (defaultBrowser != null) {
+        val direct = Intent(base).setPackage(defaultBrowser)
+        if (runCatching { context.startActivity(direct) }.isSuccess) return
+    }
+    val externalPackages = handlers.mapNotNull { it.activityInfo?.packageName }.filter { it != context.packageName }.distinct()
+    if (externalPackages.size == 1) {
+        val direct = Intent(base).setPackage(externalPackages.single())
+        if (runCatching { context.startActivity(direct) }.isSuccess) return
+    }
+    val chooser = Intent.createChooser(base, null)
+        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(chooser) }
+}
 
 @Composable
 fun rememberTick(): () -> Unit {

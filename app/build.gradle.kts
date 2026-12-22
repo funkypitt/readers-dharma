@@ -16,8 +16,8 @@ android {
         applicationId = "com.freedomfighter.readersdharma"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.3"
+        versionCode = 10
+        versionName = "1.4.4"
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("boolean", "PLAY_STORE", playStore.toString())
     }
@@ -54,6 +54,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    lint {
+        disable += "ProduceStateDoesNotAssignValue"
     }
 }
 

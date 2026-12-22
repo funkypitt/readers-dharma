@@ -40,7 +40,6 @@
     <string name="hero_archive_title">Архив Dharma Seed</string>
     <string name="hero_archive_sub">бесед: %1$d · учителей: %2$d · офлайн</string>
     <string name="continue_listening">продолжить слушать</string>
-    <string name="discover_by_themes">темы Дхаммы</string>
     <string name="discover_themes_canon">учения Палийского канона (%1$d)</string>
     <string name="discover_themes_emergent">темы из живых бесед (%1$d)</string>
     <string name="search">поиск</string>
@@ -188,7 +187,6 @@
     <string name="retreat_apps_direct_hint">загрузка %1$d MP3 прямо в папку · Retreat Player / Timer</string>
     <string name="retreat_apps_mixed_hint">%1$d офлайн + %2$d загрузится в папку · Retreat Player / Timer</string>
     <string name="export_folder_progress">экспорт MP3 %1$d / %2$d (%3$d %%)…</string>
-    <string name="dana_pill_top">поддержать · dāna ↗</string>
     <string name="hero_reader_tagline">слушать, расшифровывать на телефоне и читать постранично</string>
     <string name="dana_card_title">Поддержать Dharma Seed (dāna)  ↗</string>
     <string name="dana_card_body">Эти учения доступны бесплатно благодаря пожертвованиям — поддержать команду Dharma Seed</string>
@@ -201,7 +199,7 @@
     <string name="read_transcribed_door">читать расшифрованные беседы</string>
     <string name="auto_update_catalog">автообновление каталога</string>
     <string name="auto_update_catalog_hint">тихая ежедневная проверка в фоне при наличии сети</string>
-    <string name="local_models_section_hint">Локальные речевые модели Whisper (загружаются с резервных зеркал, общие для приложений Reader\'s, либо импортируются из локального файла .bin / .gguf):</string>
+    <string name="local_models_section_hint">Локальные модели расшифровки, тезисов и перевода (загружаются при первом использовании с резервных зеркал, общие для приложений Reader\'s, либо импортируются из локального файла .bin / .gguf):</string>
     <string name="import_local_model">импортировать локальный файл модели (.bin / .gguf)…</string>
     <string name="importing_local_model">импорт файла модели…</string>
     <string name="import_local_model_hint">устанавливает Whisper, Qwen или Gemma офлайн из сохранённой копии</string>
@@ -248,7 +246,7 @@
     <string name="phase_waiting">ожидание</string>
     <string name="stop_transcription">нажмите для остановки</string>
     <string name="transcribe">записать текстом</string>
-    <string name="transcribe_hint">100 % на телефоне · данные не покидают устройство</string>
+    <string name="transcribe_hint" formatted="false">100 % на телефоне · данные не покидают устройство</string>
     <string name="transcribe_needs_file">сначала скачайте беседу (нажмите для загрузки)</string>
     <string name="transcribe_again">расшифровать заново</string>
     <string name="transcript_word">текст</string>
@@ -355,6 +353,7 @@
     <string name="about_license">Независимое приложение, не связанное с Dharma Seed. Беседы принадлежат их учителям и предоставляются некоммерческим архивом Dharma Seed (501(c)(3), dharmaseed.org) по лицензии Creative Commons CC BY-NC-ND 4.0. Расшифровка, тезисы и перевод выполняются полностью локально на вашем устройстве для личного изучения.</string>
     <string name="error_download_cut">загрузка прервана — повторите попытку для продолжения</string>
     <string name="error_no_space">недостаточно места: требуется %1$d МБ</string>
+    <string name="not_enough_free_memory">сейчас недостаточно свободной памяти; закройте другие приложения и повторите попытку</string>
     <string name="error_no_audio">в файле нет звука</string>
     <string name="error_download_http">отказ загрузки (HTTP %1$d)</string>
     <string name="error_server_http">ошибка сервера (HTTP %1$d)</string>

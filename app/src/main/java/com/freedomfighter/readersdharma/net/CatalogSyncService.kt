@@ -22,11 +22,14 @@ import com.freedomfighter.readersdharma.Errors
 import com.freedomfighter.readersdharma.HttpStatus
 import com.freedomfighter.readersdharma.MainActivity
 import com.freedomfighter.readersdharma.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -76,24 +79,20 @@ class CatalogSyncService : Service() {
         return START_NOT_STICKY
     }
 
+    private class SyncCancelled : RuntimeException()
+
     private suspend fun runSync() {
         silentCancelled.set(true)
         Live.running = true
         Live.error = ""
         Live.summary = ""
         Live.percent = 0
-        var acquired = false
         try {
-            withContext(Dispatchers.IO) {
-                var spins = 0
-                while (!syncMutex.compareAndSet(false, true) && spins < 40) {
-                    Thread.sleep(100)
-                    spins++
+            val addedTalks = syncMutex.withLock {
+                if (cancelled.get()) 0
+                else withContext(Dispatchers.IO) {
+                    Engine(app, cancelled) { phaseRes, pct -> updateStatus(getString(phaseRes), pct) }.syncAll()
                 }
-                acquired = true
-            }
-            val addedTalks = withContext(Dispatchers.IO) {
-                Engine(app, cancelled) { phaseRes, pct -> updateStatus(getString(phaseRes), pct) }.syncAll()
             }
             if (!cancelled.get()) {
                 app.catalog.notifyUpdated()
@@ -103,12 +102,14 @@ class CatalogSyncService : Service() {
                     getString(R.string.catalog_already_current)
                 }
             }
+        } catch (_: SyncCancelled) {
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (!cancelled.get()) {
                 Live.error = Errors.describe(this@CatalogSyncService, e, R.string.error_refresh).take(300)
             }
         } finally {
-            if (acquired) syncMutex.set(false)
             Live.running = false
             Live.phase = ""
             Live.percent = 0
@@ -128,6 +129,10 @@ class CatalogSyncService : Service() {
                 .build()
         }
 
+        private fun checkNotCancelled() {
+            if (cancelled.get()) throw SyncCancelled()
+        }
+
         fun syncAll(): Int {
         val db = app.catalog.db()
         var ftsNeedsRebuild = false
@@ -135,7 +140,7 @@ class CatalogSyncService : Service() {
         // 1. Teachers
         onStatus(R.string.sync_phase_teachers, 10)
         val tDelta = fetchDelta("teachers", app.catalog.getMeta("edition_teachers"))
-        if (cancelled.get()) return 0
+        checkNotCancelled()
         if (tDelta.ids.isNotEmpty() || tDelta.deletedIds.isNotEmpty()) {
             db.beginTransaction()
             try {
@@ -156,19 +161,21 @@ class CatalogSyncService : Service() {
                         db.insertWithOnConflict("teachers", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
                     }
                 }
+                checkNotCancelled()
                 if (tDelta.edition.isNotBlank()) app.catalog.setMeta("edition_teachers", tDelta.edition)
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
             }
         } else if (tDelta.edition.isNotBlank()) {
+            checkNotCancelled()
             app.catalog.setMeta("edition_teachers", tDelta.edition)
         }
 
         // 2. Venues
         onStatus(R.string.sync_phase_venues, 25)
         val vDelta = fetchDelta("venues", app.catalog.getMeta("edition_venues"))
-        if (cancelled.get()) return 0
+        checkNotCancelled()
         if (vDelta.ids.isNotEmpty() || vDelta.deletedIds.isNotEmpty()) {
             db.beginTransaction()
             try {
@@ -188,19 +195,21 @@ class CatalogSyncService : Service() {
                         db.insertWithOnConflict("venues", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
                     }
                 }
+                checkNotCancelled()
                 if (vDelta.edition.isNotBlank()) app.catalog.setMeta("edition_venues", vDelta.edition)
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
             }
         } else if (vDelta.edition.isNotBlank()) {
+            checkNotCancelled()
             app.catalog.setMeta("edition_venues", vDelta.edition)
         }
 
         // 3. Retreats
         onStatus(R.string.sync_phase_retreats, 40)
         val rDelta = fetchDelta("retreats", app.catalog.getMeta("edition_retreats"))
-        if (cancelled.get()) return 0
+        checkNotCancelled()
         if (rDelta.ids.isNotEmpty() || rDelta.deletedIds.isNotEmpty()) {
             db.beginTransaction()
             try {
@@ -219,19 +228,21 @@ class CatalogSyncService : Service() {
                         db.insertWithOnConflict("retreats", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
                     }
                 }
+                checkNotCancelled()
                 if (rDelta.edition.isNotBlank()) app.catalog.setMeta("edition_retreats", rDelta.edition)
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
             }
         } else if (rDelta.edition.isNotBlank()) {
+            checkNotCancelled()
             app.catalog.setMeta("edition_retreats", rDelta.edition)
         }
 
         // 4. Talks
         onStatus(R.string.sync_phase_talks, 55)
         val tkDelta = fetchDelta("talks", app.catalog.getMeta("edition_talks"))
-        if (cancelled.get()) return 0
+        checkNotCancelled()
         var newlyInserted = 0
 
         if (tkDelta.ids.isNotEmpty() || tkDelta.deletedIds.isNotEmpty()) {
@@ -320,6 +331,7 @@ class CatalogSyncService : Service() {
                     }
                 }
 
+                checkNotCancelled()
                 onStatus(R.string.sync_phase_indexing, 92)
                 if (ftsNeedsRebuild) {
                     db.execSQL("INSERT INTO talks_fts(talks_fts) VALUES('rebuild')")
@@ -349,6 +361,7 @@ class CatalogSyncService : Service() {
                 db.execSQL("UPDATE venues SET talk_count = COALESCE((SELECT COUNT(*) FROM talks t WHERE t.venue_id = venues.id), 0)")
                 db.execSQL("UPDATE retreats SET talk_count = COALESCE((SELECT COUNT(*) FROM talks t WHERE t.retreat_id = retreats.id), 0)")
 
+                checkNotCancelled()
                 if (tkDelta.edition.isNotBlank()) app.catalog.setMeta("edition_talks", tkDelta.edition)
                 app.catalog.setMeta("last_sync_ms", System.currentTimeMillis().toString())
                 db.setTransactionSuccessful()
@@ -356,6 +369,7 @@ class CatalogSyncService : Service() {
                 db.endTransaction()
             }
         } else {
+            checkNotCancelled()
             if (tkDelta.edition.isNotBlank()) app.catalog.setMeta("edition_talks", tkDelta.edition)
             app.catalog.setMeta("last_sync_ms", System.currentTimeMillis().toString())
         }
@@ -365,6 +379,7 @@ class CatalogSyncService : Service() {
     private data class Delta(val edition: String, val ids: List<Int>, val deletedIds: List<Int>)
 
     private fun fetchDelta(endpoint: String, edition: String): Delta {
+        checkNotCancelled()
         val form = FormBody.Builder().add("detail", "0").apply {
             if (edition.isNotBlank()) add("edition", edition)
         }.build()
@@ -375,7 +390,9 @@ class CatalogSyncService : Service() {
             .build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw HttpStatus(resp.code)
-            val json = JSONObject(resp.body!!.string())
+            val bodyStr = resp.body!!.string()
+            checkNotCancelled()
+            val json = JSONObject(bodyStr)
             val newEdition = json.optString("edition", edition)
             val itemsArr = json.optJSONArray("items")
             val ids = ArrayList<Int>()
@@ -399,7 +416,7 @@ class CatalogSyncService : Service() {
     ) {
         if (ids.isEmpty()) return
         ids.chunked(500).forEachIndexed { idx, batch ->
-            if (cancelled.get()) return
+            checkNotCancelled()
             onBatch(idx)
             val form = FormBody.Builder()
                 .add("detail", "1")
@@ -412,16 +429,20 @@ class CatalogSyncService : Service() {
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) throw HttpStatus(resp.code)
-                val json = JSONObject(resp.body!!.string())
+                val bodyStr = resp.body!!.string()
+                checkNotCancelled()
+                val json = JSONObject(bodyStr)
                 val itemsObj = json.optJSONObject("items") ?: return@use
                 val keys = itemsObj.keys()
                 while (keys.hasNext()) {
+                    checkNotCancelled()
                     val k = keys.next()
                     val item = itemsObj.optJSONObject(k) ?: continue
                     onItem(k.toIntOrNull() ?: item.optInt("id"), item)
                 }
             }
         }
+        checkNotCancelled()
     }
 
     private fun loadNameMap(db: SQLiteDatabase, table: String): Map<Int, String> {
@@ -532,7 +553,7 @@ class CatalogSyncService : Service() {
         private const val CHANNEL_ID = "catalog_sync"
         private const val NOTIF_ID = 10
         private const val AUTO_SYNC_INTERVAL_MS = 20L * 3600_000L
-        private val syncMutex = AtomicBoolean(false)
+        private val syncMutex = Mutex()
         private val silentCancelled = AtomicBoolean(false)
 
         fun start(ctx: Context) {
@@ -566,7 +587,7 @@ class CatalogSyncService : Service() {
                 app.catalog.getMeta("last_sync_ms").toLongOrNull() ?: 0L
             }
             if (System.currentTimeMillis() - lastMs < AUTO_SYNC_INTERVAL_MS) return
-            if (!syncMutex.compareAndSet(false, true)) return
+            if (!syncMutex.tryLock()) return
             silentCancelled.set(false)
             try {
                 val added = withContext(Dispatchers.IO) {
@@ -577,7 +598,7 @@ class CatalogSyncService : Service() {
                     Live.summary = app.resources.getQuantityString(R.plurals.catalog_updated_new, added, added)
                 }
             } finally {
-                syncMutex.set(false)
+                syncMutex.unlock()
             }
         }
     }

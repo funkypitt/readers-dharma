@@ -31,6 +31,7 @@ import com.freedomfighter.readersdharma.data.Line
 import com.freedomfighter.readersdharma.data.Prefs
 import com.freedomfighter.readersdharma.data.Transcripts
 import com.freedomfighter.readersdharma.data.spoken
+import com.freedomfighter.readersdharma.net.Net
 import com.freedomfighter.readersdharma.net.Shelf
 import com.freedomfighter.readersdharma.transcribe.LanguageDoubt
 import com.freedomfighter.readersdharma.transcribe.Transcriber
@@ -213,24 +214,33 @@ class TranscribeService : Service() {
             }
         }
         if (job.withSummary && !cancelled.get() && SummaryModel.phoneCanHoldIt(this)) {
-            runCatching { summariseInternal(job.id, Prefs.deviceLanguage()) }
+            runCatching { summariseInternal(job.id, Prefs.deviceLanguage(), explicit = false) }
         }
         Shelf.send(app)
     }
 
     private suspend fun summarise(job: Job) {
         val lang = job.language.ifBlank { Prefs.deviceLanguage() }
-        val ok = summariseInternal(job.id, lang)
+        val ok = summariseInternal(job.id, lang, explicit = true)
         if (!ok && !cancelled.get()) {
             throw Shown(getString(R.string.summary_failed))
         }
     }
 
-    private suspend fun summariseInternal(talkId: Int, language: String): Boolean {
+    private suspend fun summariseInternal(talkId: Int, language: String, explicit: Boolean = false): Boolean {
         val talk = withContext(Dispatchers.IO) { app.catalog.talk(talkId) } ?: return false
         val idStr = talkId.toString()
         val source = Transcripts.load(this, idStr) ?: return false
         if (!SummaryModel.isDownloaded(this)) {
+            val s = app.prefs.settings.value
+            if (s.offlineOnly) {
+                if (explicit) throw Shown(getString(R.string.offline_only_mode))
+                return false
+            }
+            if (s.wifiOnly && !Net.unmetered(this)) {
+                if (explicit) throw Shown(getString(R.string.wifi_only_waiting))
+                return false
+            }
             Live.phase = PHASE_MODEL
             Live.percent = 0
             withContext(Dispatchers.IO) {
@@ -238,6 +248,10 @@ class TranscribeService : Service() {
             }
         }
         if (cancelled.get()) return false
+        if (!SummaryModel.roomRightNow(this)) {
+            if (explicit) throw Shown(getString(R.string.not_enough_free_memory))
+            return false
+        }
         val handle = SummaryModel.open(this) ?: throw Shown(getString(R.string.model_not_here))
         Live.phase = PHASE_SUMMARY
         Live.percent = 0
@@ -265,6 +279,9 @@ class TranscribeService : Service() {
         val idStr = job.id.toString()
         val source = Transcripts.load(this, idStr) ?: return
         if (!TranslateModel.isDownloaded(this)) {
+            val s = app.prefs.settings.value
+            if (s.offlineOnly) throw Shown(getString(R.string.offline_only_mode))
+            if (s.wifiOnly && !Net.unmetered(this)) throw Shown(getString(R.string.wifi_only_waiting))
             Live.phase = PHASE_MODEL
             Live.percent = 0
             withContext(Dispatchers.IO) {
@@ -272,6 +289,9 @@ class TranscribeService : Service() {
             }
         }
         if (cancelled.get()) return
+        if (!TranslateModel.roomRightNow(this)) {
+            throw Shown(getString(R.string.not_enough_free_memory))
+        }
         val handle = TranslateModel.open(this) ?: throw Shown(getString(R.string.model_not_here))
         Live.phase = PHASE_TRANSLATE
         Live.percent = 0

@@ -1,0 +1,1 @@
+Mise à jour du catalogue sans perte en cas d'annulation, respect strict des modes « Wi-Fi seulement » et « Hors ligne uniquement », ouverture directe dans le navigateur des pages web Dharma Seed externes, et gestion/suppression des modèles de résumé et de traduction dans les réglages.

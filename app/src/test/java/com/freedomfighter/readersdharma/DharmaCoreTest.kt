@@ -29,6 +29,13 @@ class DharmaCoreTest {
     @Test
     fun queryParserHandlesDiacriticsQuotesOperatorsAndSynonyms() {
         assertEquals("satipatthana*", QueryParser.toFtsClauses("Satipaṭṭhāna!").single())
+        assertEquals("samsara*", QueryParser.toFtsClauses("Saṃsāra").single())
+        assertEquals("dao*", QueryParser.toFtsClauses("Đạo").single())
+        // Non-Latin combining marks (Cyrillic й/ё, Thai/Burmese vowels, Hebrew) must never be stripped
+        assertEquals("йога*", QueryParser.toFtsClauses("Йога").single())
+        assertEquals("สติ*", QueryParser.toFtsClauses("สติ").single())
+        assertEquals("မြန်မာ*", QueryParser.toFtsClauses("မြန်မာ").single())
+        assertEquals("מדיטציה*", QueryParser.toFtsClauses("מדיטציה").single())
         val clauses = QueryParser.toFtsClauses("Rob Burbea \"four foundations\" AND bienveillance?")
         assertEquals(4, clauses.size)
         assertTrue(clauses.contains("\"four foundations\""))

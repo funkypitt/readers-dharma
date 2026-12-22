@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Paint
+import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -114,7 +115,7 @@ internal fun buildTranscriptStaticLayout(
         .setLineSpacing(0f, readerLineSpacing(paint))
         .setIncludePad(false)
         .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-        .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+        .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
         .build()
 
 internal fun paginateTranscriptLayout(layout: StaticLayout, pageHeight: Int): TranscriptPageLayout {
@@ -221,11 +222,13 @@ fun PagedReadScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                     val topPad = 12.dp
                     val footerHeight = 44.dp
                     val navBar = WindowInsets.navigationBars.asPaddingBottom()
-                    val widthPx = with(density) { (maxWidth - hPad * 2).roundToPx().coerceAtLeast(64) }
+                    val estimatedWidthPx = with(density) { (maxWidth - hPad * 2).roundToPx().coerceAtLeast(64) }
                     val estimatedHeightPx = with(density) {
                         (maxHeight - topPad - footerHeight - navBar).toPx().coerceAtLeast(100f)
                     }
+                    var canvasWidth by remember { mutableIntStateOf(0) }
                     var canvasHeight by remember { mutableIntStateOf(0) }
+                    val widthPx = if (canvasWidth > 0) canvasWidth else estimatedWidthPx
                     val pageHeightPx = if (canvasHeight > 0) canvasHeight else estimatedHeightPx.toInt()
                     val fgArgb = colors.fg.toArgb()
 
@@ -286,7 +289,10 @@ fun PagedReadScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                             Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .onSizeChanged { canvasHeight = it.height }
+                                .onSizeChanged {
+                                    canvasWidth = it.width
+                                    canvasHeight = it.height
+                                }
                                 .pointerInput(paged, safePage) {
                                     detectTapGestures(
                                         onTap = { pos ->
@@ -468,6 +474,11 @@ fun ReadScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                         nav.pop()
                         nav.push(Screen.Text(talkId))
                     })
+                    if (st.hasPoints) {
+                        add(MenuItem(stringResource(R.string.main_points)) {
+                            nav.push(Screen.Points(talkId))
+                        })
+                    }
                     add(MenuItem(stringResource(R.string.save_epub)) { activity.exportEpub(loadedTalk, showTranslation) })
                     add(MenuItem(stringResource(R.string.save_txt)) { activity.exportTxt(loadedTalk, showTranslation) })
                     add(MenuItem(stringResource(R.string.share_transcript)) { activity.shareTranscript(loadedTalk, showTranslation) })

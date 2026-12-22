@@ -14,6 +14,7 @@ import com.freedomfighter.readers.speech.whisper.Segment
 import com.freedomfighter.readers.speech.whisper.Vad
 import com.freedomfighter.readers.speech.whisper.Voices
 import com.freedomfighter.readers.speech.whisper.WhisperSession
+import com.freedomfighter.readersdharma.App
 import com.freedomfighter.readersdharma.CannotCreate
 import com.freedomfighter.readersdharma.R
 import com.freedomfighter.readersdharma.Shown
@@ -21,6 +22,7 @@ import com.freedomfighter.readersdharma.data.Line
 import com.freedomfighter.readersdharma.data.Talk
 import com.freedomfighter.readersdharma.data.TalkState
 import com.freedomfighter.readersdharma.data.Transcripts
+import com.freedomfighter.readersdharma.net.Net
 
 class LanguageDoubt(val heard: String, val chosen: String) : Exception("language heard $heard, chosen $chosen")
 
@@ -43,6 +45,9 @@ object Transcriber {
     ): Pair<String, List<Line>>? {
         val model = Models.byKey(modelKey)
         if (!Models.isDownloaded(ctx, model)) {
+            val s = (ctx.applicationContext as? App)?.prefs?.settings?.value
+            if (s?.offlineOnly == true) throw Shown(ctx.getString(R.string.offline_only_mode))
+            if (s?.wifiOnly == true && !Net.unmetered(ctx)) throw Shown(ctx.getString(R.string.wifi_only_waiting))
             onProgress("model", 0)
             Models.download(ctx, model, onProgress = { onProgress("model", it) }, cancelled = cancelled)
         }

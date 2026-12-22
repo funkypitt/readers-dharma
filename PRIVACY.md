@@ -18,7 +18,7 @@ All talks remain the work of their teachers and of Dharma Seed (`CC BY-NC-ND 4.0
 
 Speech transcription (via `whisper.cpp`), voice-change paragraph segmentation, optional main-point summaries and optional local translation (via `llama.cpp`) all run locally on your phone. No audio and no transcript ever leaves your phone for transcription, summarisation or translation.
 
-When you use transcription, summarisation or translation for the first time (or from *Settings → Installed models*), the app downloads the required open-weights speech or language model directly from `huggingface.co`. These are plain HTTPS file requests carrying no personal identifier, and you can delete downloaded models at any time. To avoid duplicate downloads, sibling Reader's apps installed on the same phone and signed by the same publisher may read those model files read-only.
+When you use transcription, summarisation or translation for the first time, the app downloads the required open-weights speech or language model directly from `huggingface.co` (with automatic fallback mirrors on `github.com/funkypitt/readers-speech` and `gallaz.ch/models`, or local `.bin` / `.gguf` file import). These are plain HTTPS file requests carrying no personal identifier, and you can delete any downloaded model at any time from *Settings*. To avoid duplicate downloads, sibling Reader's apps installed on the same phone and signed by the same publisher may read those model files read-only.
 
 ## Personal notes, favourites, collections and optional WebDAV export
 

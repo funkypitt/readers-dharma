@@ -168,9 +168,6 @@ STRINGS: dict[str, dict[str, str] | str] = {
     "continue_listening": {
         "en": "continue listening", "fr": "reprendre l'écoute", "de": "weiterhören", "es": "seguir escuchando", "pt": "continuar a ouvir", "ru": "продолжить слушать",
     },
-    "discover_by_themes": {
-        "en": "explore by Dhamma themes", "fr": "explorer par thèmes du Dhamma", "de": "nach Dhamma-Themen entdecken", "es": "explorar por temas del Dhamma", "pt": "explorar por temas do Dhamma", "ru": "темы Дхаммы",
-    },
     "discover_themes_canon": {
         "en": "from the Pāli Canon (%1$d)",
         "fr": "enseignements du Canon (%1$d)",
@@ -1007,14 +1004,6 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "pt": "a exportar MP3 %1$d / %2$d (%3$d %%)…",
         "ru": "экспорт MP3 %1$d / %2$d (%3$d %%)…",
     },
-    "dana_pill_top": {
-        "en": "support · dāna ↗",
-        "fr": "soutenir · dāna ↗",
-        "de": "unterstützen · dāna ↗",
-        "es": "apoyar · dāna ↗",
-        "pt": "apoiar · dāna ↗",
-        "ru": "поддержать · dāna ↗",
-    },
     "hero_reader_tagline": {
         "en": "listen, transcribe on-device & read page by page like a book",
         "fr": "écouter, transcrire sur le téléphone et lire page par page",
@@ -1112,12 +1101,12 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "ru": "тихая ежедневная проверка в фоне при наличии сети",
     },
     "local_models_section_hint": {
-        "en": "On-device Whisper speech models (downloaded on first transcription with automatic fallback mirrors, shared across Reader's apps, or imported from a local .bin / .gguf file):",
-        "fr": "Modèles vocaux Whisper sur le téléphone (téléchargés à la première transcription avec miroirs de secours, partagés entre les apps Reader's, ou importés depuis un fichier .bin / .gguf local) :",
-        "de": "Lokale Whisper-Sprachmodelle (beim ersten Transkribieren mit Ausweichspiegeln geladen, zwischen Reader's-Apps geteilt oder als lokale .bin/.gguf-Datei importiert):",
-        "es": "Modelos de voz Whisper en el teléfono (descargados al transcribir con espejos de respaldo, compartidos entre apps Reader's o importados desde un archivo .bin / .gguf local):",
-        "pt": "Modelos de voz Whisper no telemóvel (transferidos na primeira transcrição com espelhos de reserva, partilhados entre apps Reader's ou importados de um ficheiro .bin / .gguf local):",
-        "ru": "Локальные речевые модели Whisper (загружаются с резервных зеркал, общие для приложений Reader's, либо импортируются из локального файла .bin / .gguf):",
+        "en": "On-device speech, summary and translation models (downloaded on first use with automatic fallback mirrors, shared across Reader's apps, or imported from a local .bin / .gguf file):",
+        "fr": "Modèles locaux de transcription, résumé et traduction sur le téléphone (téléchargés au premier usage avec miroirs de secours, partagés entre les apps Reader's, ou importés depuis un fichier .bin / .gguf local) :",
+        "de": "Lokale Sprach-, Zusammenfassungs- und Übersetzungsmodelle (beim ersten Gebrauch mit Ausweichspiegeln geladen, zwischen Reader's-Apps geteilt oder als lokale .bin/.gguf-Datei importiert):",
+        "es": "Modelos locales de transcripción, resumen y traducción en el teléfono (descargados al primer uso con espejos de respaldo, compartidos entre apps Reader's o importados desde un archivo .bin / .gguf local):",
+        "pt": "Modelos locais de transcrição, resumo e tradução no telemóvel (transferidos na primeira utilização com espelhos de reserva, partilhados entre apps Reader's ou importados de um ficheiro .bin / .gguf local):",
+        "ru": "Локальные модели расшифровки, тезисов и перевода (загружаются при первом использовании с резервных зеркал, общие для приложений Reader's, либо импортируются из локального файла .bin / .gguf):",
     },
     "import_local_model": {
         "en": "import a local model file (.bin / .gguf)…",
@@ -1848,6 +1837,14 @@ STRINGS: dict[str, dict[str, str] | str] = {
         "pt": "espaço insuficiente: são necessários %1$d MB",
         "ru": "недостаточно места: требуется %1$d МБ",
     },
+    "not_enough_free_memory": {
+        "en": "not enough free memory right now; close other apps and try again",
+        "fr": "pas assez de mémoire libre en ce moment ; fermez d'autres applications et réessayez",
+        "de": "gerade nicht genug freier Arbeitsspeicher; andere Apps schließen und erneut versuchen",
+        "es": "no hay suficiente memoria libre ahora mismo; cierra otras aplicaciones e inténtalo de nuevo",
+        "pt": "memória livre insuficiente neste momento; feche outras aplicações e tente novamente",
+        "ru": "сейчас недостаточно свободной памяти; закройте другие приложения и повторите попытку",
+    },
     "error_no_audio": {
         "en": "no sound in this file", "fr": "aucun son dans ce fichier", "de": "keine Tonspur in dieser Datei", "es": "no hay audio en este archivo", "pt": "sem som neste ficheiro", "ru": "в файле нет звука",
     },
@@ -2021,15 +2018,20 @@ def main() -> None:
         folder.mkdir(parents=True, exist_ok=True)
         lines = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>"]
         for key, val in STRINGS.items():
+            attrs = ""
             if isinstance(val, str):
                 if lang != "en" and key == "app_name":
                     continue
+                if key == "app_name":
+                    attrs = ' translatable="false"'
                 text = val
             else:
                 if lang not in val:
                     raise SystemExit(f"Key {key} missing lang {lang}")
                 text = val[lang]
-            lines.append(f'    <string name="{key}">{xml_escape(text)}</string>')
+            if "%" in text and "%%" not in text and not re.search(r"%(?:\d+\$)?[0-9.]*[sdf]", text):
+                attrs += ' formatted="false"'
+            lines.append(f'    <string name="{key}"{attrs}>{xml_escape(text)}</string>')
         for pkey, pmap in PLURALS.items():
             if lang not in pmap:
                 raise SystemExit(f"Plural {pkey} missing lang {lang}")

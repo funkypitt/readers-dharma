@@ -40,7 +40,6 @@
     <string name="hero_archive_title">Archivo Dharma Seed</string>
     <string name="hero_archive_sub">%1$d charlas · %2$d maestros · sin conexión</string>
     <string name="continue_listening">seguir escuchando</string>
-    <string name="discover_by_themes">explorar por temas del Dhamma</string>
     <string name="discover_themes_canon">enseñanzas del Canon (%1$d)</string>
     <string name="discover_themes_emergent">temas que emergen de las charlas (%1$d)</string>
     <string name="search">buscar</string>
@@ -188,7 +187,6 @@
     <string name="retreat_apps_direct_hint">%1$d MP3 descargados en la carpeta · Retreat Player / Timer</string>
     <string name="retreat_apps_mixed_hint">%1$d sin conexión + %2$d al exportar · Retreat Player / Timer</string>
     <string name="export_folder_progress">exportando MP3 %1$d / %2$d (%3$d %%)…</string>
-    <string name="dana_pill_top">apoyar · dāna ↗</string>
     <string name="hero_reader_tagline">escuchar, transcribir en el teléfono y leer página a página</string>
     <string name="dana_card_title">Apoyar a Dharma Seed (dāna)  ↗</string>
     <string name="dana_card_body">Estas enseñanzas se ofrecen libremente gracias a las donaciones — apoyar al equipo de Dharma Seed</string>
@@ -201,7 +199,7 @@
     <string name="read_transcribed_door">leer mis charlas transcritas</string>
     <string name="auto_update_catalog">actualización automática del catálogo</string>
     <string name="auto_update_catalog_hint">comprobación silenciosa diaria en segundo plano</string>
-    <string name="local_models_section_hint">Modelos de voz Whisper en el teléfono (descargados al transcribir con espejos de respaldo, compartidos entre apps Reader\'s o importados desde un archivo .bin / .gguf local):</string>
+    <string name="local_models_section_hint">Modelos locales de transcripción, resumen y traducción en el teléfono (descargados al primer uso con espejos de respaldo, compartidos entre apps Reader\'s o importados desde un archivo .bin / .gguf local):</string>
     <string name="import_local_model">importar un archivo de modelo local (.bin / .gguf)…</string>
     <string name="importing_local_model">importando archivo de modelo…</string>
     <string name="import_local_model_hint">instala Whisper, Qwen o Gemma sin red desde una copia archivada</string>
@@ -248,7 +246,7 @@
     <string name="phase_waiting">en espera</string>
     <string name="stop_transcription">tocar para detener</string>
     <string name="transcribe">transcribir la charla</string>
-    <string name="transcribe_hint">100 % en el teléfono · nada sale del dispositivo</string>
+    <string name="transcribe_hint" formatted="false">100 % en el teléfono · nada sale del dispositivo</string>
     <string name="transcribe_needs_file">descarga primero la charla (toca para iniciar)</string>
     <string name="transcribe_again">volver a transcribir</string>
     <string name="transcript_word">texto</string>
@@ -355,6 +353,7 @@
     <string name="about_license">Aplicación independiente, no afiliada a Dharma Seed. Las charlas pertenecen a sus maestros y son ofrecidas por Dharma Seed (organización sin ánimo de lucro 501(c)(3), dharmaseed.org) bajo licencia Creative Commons CC BY-NC-ND 4.0. La transcripción, el resumen y la traducción se realizan íntegramente en tu teléfono para estudio personal.</string>
     <string name="error_download_cut">descarga interrumpida — inténtalo de nuevo para continuar</string>
     <string name="error_no_space">espacio insuficiente: se necesitan %1$d MB</string>
+    <string name="not_enough_free_memory">no hay suficiente memoria libre ahora mismo; cierra otras aplicaciones e inténtalo de nuevo</string>
     <string name="error_no_audio">no hay audio en este archivo</string>
     <string name="error_download_http">descarga rechazada (HTTP %1$d)</string>
     <string name="error_server_http">el servidor respondió con error (HTTP %1$d)</string>

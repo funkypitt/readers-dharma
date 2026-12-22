@@ -33,6 +33,7 @@ class CatalogDb(private val context: Context) {
             null,
             SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
         )
+        runCatching { opened.enableWriteAheadLogging() }
         database = opened
         return opened
     }

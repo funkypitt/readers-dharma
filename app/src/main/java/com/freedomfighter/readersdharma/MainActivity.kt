@@ -51,6 +51,7 @@ import com.freedomfighter.readersdharma.data.autoDeletable
 import com.freedomfighter.readersdharma.data.parseDharmaLink
 import com.freedomfighter.readersdharma.net.CatalogSyncService
 import com.freedomfighter.readersdharma.net.DownloadService
+import com.freedomfighter.readersdharma.net.Net
 import com.freedomfighter.readersdharma.net.Shelf
 import com.freedomfighter.readersdharma.transcribe.Transcriber
 import com.freedomfighter.readersdharma.ui.CollectionDetailScreen
@@ -75,6 +76,7 @@ import com.freedomfighter.readersdharma.ui.TextScreen
 import com.freedomfighter.readersdharma.ui.ThemeDetailScreen
 import com.freedomfighter.readersdharma.ui.ThemesBrowseScreen
 import com.freedomfighter.readersdharma.ui.VenueScreen
+import com.freedomfighter.readersdharma.ui.openBrowserUrl
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -189,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 else -> {
                     app.prefs.setShelf(found.url, found.username, found.password)
                     toast(getString(R.string.shelf_imported))
-                    Shelf.send(app)
+                    Shelf.send(app, manual = true)
                 }
             }
         }
@@ -477,7 +479,7 @@ class MainActivity : ComponentActivity() {
                 val dataStr = intent.dataString
                 when {
                     uri != null && (uri.scheme == "content" || uri.scheme == "file") -> openSharedUri(uri)
-                    !dataStr.isNullOrBlank() -> openSharedText(dataStr)
+                    !dataStr.isNullOrBlank() -> openSharedText(dataStr, fromViewIntent = true)
                 }
             }
             ACTION_OPEN_PLAYER -> {
@@ -504,7 +506,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun openSharedText(raw: String) {
+    fun openSharedText(raw: String, fromViewIntent: Boolean = false) {
         val sel = SharedSelection.parseAny(raw)
         if (sel != null) {
             prepareIncomingSelection(sel)
@@ -516,7 +518,10 @@ class MainActivity : ComponentActivity() {
             is DharmaLink.RetreatLink -> nav.push(Screen.RetreatDetail(link.id))
             null -> {
                 val q = raw.trim()
-                if (q.isNotEmpty()) {
+                if (q.isEmpty()) return
+                if (fromViewIntent || q.matches(Regex("https?://\\S+", RegexOption.IGNORE_CASE))) {
+                    openExternalUrl(q)
+                } else {
                     nav.searchQuery = q
                     nav.push(Screen.Search)
                 }
@@ -586,7 +591,13 @@ class MainActivity : ComponentActivity() {
 
     // ---- Catalogue sync (always manual) ----
 
-    fun syncCatalog() = CatalogSyncService.start(this)
+    fun syncCatalog() {
+        if (app.prefs.settings.value.offlineOnly) {
+            toast(getString(R.string.offline_only_mode))
+            return
+        }
+        CatalogSyncService.start(this)
+    }
     fun cancelSyncCatalog() = CatalogSyncService.cancel(this)
 
     // ---- Exports & backups ----
@@ -668,10 +679,20 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (talks.isEmpty()) return
-        val items = talks.map { t ->
+        val s = app.prefs.settings.value
+        val allItems = talks.map { t ->
             val st = app.store.stateOf(t.id)
             val localFile = if (st.downloaded) File(st.localPath).takeIf { it.isFile } else null
             t to localFile
+        }
+        val items = if (s.offlineOnly) allItems.filter { it.second != null } else allItems
+        if (items.isEmpty()) {
+            toast(getString(R.string.offline_only_mode))
+            return
+        }
+        if (items.any { it.second == null } && s.wifiOnly && !Net.unmetered(this)) {
+            toast(getString(R.string.wifi_only_waiting))
+            return
         }
         pendingBatchExport = subfolderName to items
         runCatching { writeMp3Folder.launch(null) }
@@ -703,22 +724,36 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(Intent.createChooser(send, talk.title)) }
     }
 
-    fun openExternalUrl(url: String) {
-        val clean = url.trim()
-        if (clean.isEmpty()) return
-        val full = if (clean.startsWith("http", true)) clean else "https://$clean"
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(full)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
+    fun openExternalUrl(url: String) = openBrowserUrl(this, url)
 
     // ---- Downloads & Transcription ----
 
-    fun download(talk: Talk) = DownloadService.start(this, talk.id, force = true)
+    fun download(talk: Talk) {
+        val s = app.prefs.settings.value
+        if (s.offlineOnly) {
+            toast(getString(R.string.offline_only_mode))
+            return
+        }
+        if (s.wifiOnly && !Net.unmetered(this)) {
+            toast(getString(R.string.wifi_only_waiting))
+            return
+        }
+        DownloadService.start(this, talk.id, force = false)
+    }
+
     fun downloadMany(talks: List<Talk>) {
+        val s = app.prefs.settings.value
+        if (s.offlineOnly) {
+            toast(getString(R.string.offline_only_mode))
+            return
+        }
+        if (s.wifiOnly && !Net.unmetered(this)) {
+            toast(getString(R.string.wifi_only_waiting))
+            return
+        }
         talks.forEach { t ->
             if (!app.store.stateOf(t.id).downloaded) {
-                DownloadService.start(this, t.id, force = true)
+                DownloadService.start(this, t.id, force = false)
             }
         }
     }
@@ -777,6 +812,11 @@ class MainActivity : ComponentActivity() {
     }
 
     fun play(talk: Talk, startAtMs: Long? = null) {
+        val st = app.store.stateOf(talk.id)
+        if (!st.downloaded && app.prefs.settings.value.offlineOnly) {
+            toast(getString(R.string.offline_only_mode))
+            return
+        }
         val c = controller ?: run {
             pendingPlay = talk
             return
@@ -786,7 +826,6 @@ class MainActivity : ComponentActivity() {
             c.play()
             return
         }
-        val st = app.store.stateOf(talk.id)
         val dur = st.durationMs.takeIf { it > 0 } ?: talk.durationMs
         val start = startAtMs ?: if (dur > 0 && st.positionMs > dur - 3_000) 0L else st.positionMs
         c.setMediaItem(PlaybackService.mediaItem(talk), start)

@@ -223,6 +223,11 @@ object Exports {
                             }
                         }
                     } else {
+                        val app = context.applicationContext as? com.freedomfighter.readersdharma.App
+                        val st = app?.prefs?.settings?.value
+                        if (st?.offlineOnly == true || (st?.wifiOnly == true && !Net.unmetered(context))) {
+                            return@runCatching false
+                        }
                         if (talk.mediaUrl.isBlank()) return@runCatching false
                         val conn = Net.open(talk.mediaUrl)
                         try {

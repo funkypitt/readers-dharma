@@ -27,7 +27,7 @@ export JAVA_HOME=/path/to/jdk-21
 ./gradlew assembleDebug
 ```
 
-minSdk 29, targetSdk 36. `speech/` is the [readers-speech](https://github.com/funkypitt/readers-speech) submodule (`whisper.cpp` + `llama.cpp` JNI). To rebuild the pre-seeded offline catalogue from Dharma Seed's public API before building: `python3 tools/fetch_dharmaseed_db.py`.
+minSdk 29, targetSdk 36. `speech/` is the [readers-speech](https://github.com/funkypitt/readers-speech) submodule (`whisper.cpp` + `llama.cpp` JNI). To rebuild the pre-seeded offline catalogue from Dharma Seed's public API before building: `python3 tools/seed_db.py`.
 
 ## Crédits / Credits
 

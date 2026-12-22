@@ -101,6 +101,11 @@ class DownloadService : Service() {
                 val talk = withContext(Dispatchers.IO) { app.catalog.talk(job.id) } ?: continue
                 val state = app.store.stateOf(job.id)
                 if (state.downloaded) continue
+                if (app.prefs.settings.value.offlineOnly) {
+                    Live.error = getString(R.string.offline_only_mode)
+                    Live.errorId = job.id
+                    continue
+                }
                 if (!job.force && app.prefs.settings.value.wifiOnly && !Net.unmetered(this)) {
                     Live.error = getString(R.string.wifi_only_waiting)
                     Live.errorId = job.id
@@ -217,6 +222,8 @@ class DownloadService : Service() {
         }
         queue.clear()
         Live.waiting.clear()
+        Live.id = 0
+        Live.percent = 0
         scope.coroutineContext.cancelChildren()
         running = false
         stopForeground(STOP_FOREGROUND_REMOVE)

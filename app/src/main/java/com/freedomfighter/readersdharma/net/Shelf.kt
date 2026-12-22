@@ -42,9 +42,12 @@ object Shelf {
     fun pending(app: App): List<TalkState> =
         app.store.states.value.values.filter { it.transcript && it.sent != wanted(it) }
 
-    fun send(app: App, after: ((String) -> Unit)? = null) {
+    fun send(app: App, manual: Boolean = false, after: ((String) -> Unit)? = null) {
         val s = app.prefs.settings.value
         if (!configured(s)) return
+        if (s.offlineOnly) return
+        if (!manual && s.wifiOnly && !Net.unmetered(app)) return
+        if (!manual && after == null && pending(app).isEmpty()) return
         if (running) {
             again = true
             return

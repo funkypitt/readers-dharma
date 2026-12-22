@@ -318,19 +318,21 @@ object QueryParser {
     fun foldAscii(text: String): String {
         val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
         val sb = StringBuilder(decomposed.length)
+        var lastWasLatin = false
         for (c in decomposed) {
-            if (Character.getType(c) != Character.NON_SPACING_MARK.toInt()) {
-                sb.append(
-                    when (c) {
-                        'đ', 'Đ' -> 'd'
-                        'ł', 'Ł' -> 'l'
-                        'ß' -> "ss"
-                        else -> c.lowercaseChar()
-                    }
-                )
+            if (Character.getType(c) == Character.NON_SPACING_MARK.toInt()) {
+                if (!lastWasLatin) sb.append(c)
+            } else {
+                lastWasLatin = Character.UnicodeScript.of(c.code) == Character.UnicodeScript.LATIN
+                when (c) {
+                    'đ', 'Đ' -> sb.append('d')
+                    'ł', 'Ł' -> sb.append('l')
+                    'ß', 'ẞ' -> sb.append("ss")
+                    else -> sb.append(c.lowercaseChar())
+                }
             }
         }
-        return sb.toString()
+        return Normalizer.normalize(sb.toString(), Normalizer.Form.NFC)
     }
 
     fun toFtsClauses(raw: String): List<String> {
@@ -366,7 +368,7 @@ object QueryParser {
 
     private fun tokenizeWords(s: String): List<String> {
         val folded = foldAscii(s)
-        return Regex("[\\p{L}\\p{N}]+").findAll(folded)
+        return Regex("[\\p{L}\\p{M}\\p{N}]+").findAll(folded)
             .map { it.value }
             .filter { it.isNotEmpty() }
             .toList()

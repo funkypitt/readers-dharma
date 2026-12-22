@@ -1,0 +1,1 @@
+Safer incremental catalogue updates when cancelled mid-sync, strict Wi-Fi-only and offline-only modes across downloads and streaming, reliable browser opening for external Dharma Seed links, and visibility/deletion of summary and translation models in Settings.

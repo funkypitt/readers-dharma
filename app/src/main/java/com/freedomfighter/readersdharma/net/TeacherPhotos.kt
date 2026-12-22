@@ -51,6 +51,9 @@ object TeacherPhotos {
                 }
             }
 
+            val app = context.applicationContext as? com.freedomfighter.readersdharma.App
+            if (app?.prefs?.settings?.value?.offlineOnly == true) return@withContext null
+
             synchronized(failed) {
                 if (teacherId in failed) return@withContext null
             }

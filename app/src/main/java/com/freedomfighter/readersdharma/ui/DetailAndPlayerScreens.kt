@@ -82,6 +82,7 @@ import com.freedomfighter.readersdharma.net.Shelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 
 // ---------------------------------------------------------------------------------------------
@@ -506,14 +507,20 @@ fun VenueScreen(nav: Nav, app: App, activity: MainActivity, venueId: Int) {
     val venue by produceState<Venue?>(null, venueId, catalogVersion) {
         value = withContext(Dispatchers.IO) { app.catalog.venue(venueId) }
     }
-    val retreats by produceState<List<Retreat>>(emptyList(), venueId, catalogVersion) {
-        value = withContext(Dispatchers.IO) { app.catalog.retreatsOfVenue(venueId) }
-    }
-    val talks by produceState<List<Talk>>(emptyList(), venueId, showTalks, catalogVersion) {
-        if (showTalks || retreats.isEmpty()) {
-            value = withContext(Dispatchers.IO) { app.catalog.talksOfVenue(venueId) }
+    val initialLists by produceState<Pair<List<Retreat>, List<Talk>>?>(null, venueId, catalogVersion) {
+        value = withContext(Dispatchers.IO) {
+            val r = app.catalog.retreatsOfVenue(venueId)
+            val t = if (r.isEmpty()) app.catalog.talksOfVenue(venueId) else emptyList()
+            r to t
         }
     }
+    val retreats = initialLists?.first.orEmpty()
+    val extraTalks by produceState<List<Talk>>(emptyList(), venueId, showTalks, retreats.isNotEmpty(), catalogVersion) {
+        value = if (showTalks && retreats.isNotEmpty()) {
+            withContext(Dispatchers.IO) { app.catalog.talksOfVenue(venueId) }
+        } else emptyList()
+    }
+    val talks = if (retreats.isEmpty()) initialLists?.second.orEmpty() else extraTalks
     val v = venue ?: return
 
     Page {
@@ -1117,7 +1124,7 @@ fun PlayerScreen(nav: Nav, app: App, activity: MainActivity, talkId: Int) {
                                 primaryIdle = !playing && !waiting,
                             ) {
                                 tick()
-                                if (!playing) tapped = true
+                                if (!playing && (st.downloaded || !settings.offlineOnly)) tapped = true
                                 if (current) activity.toggle() else activity.play(loadedTalk)
                             }
                         }
@@ -1368,8 +1375,9 @@ private fun PointsRow(talk: Talk, st: TalkState, activity: MainActivity, nav: Na
         ) { nav.push(Screen.Points(talk.id)) }
         return
     }
+    val dl by SummaryModel.downloading.collectAsState()
     val roomy = remember { SummaryModel.phoneCanHoldIt(context) }
-    val here = remember { SummaryModel.isDownloaded(context) }
+    val here = remember(activity.modelRefreshTick, dl, st.hasPoints) { SummaryModel.isDownloaded(context) }
     val secondary = when {
         !roomy -> stringResource(R.string.summary_needs_memory, SummaryModel.phoneMemoryGb(context))
         here -> stringResource(R.string.summary_hint)
@@ -1389,8 +1397,9 @@ private fun TranslateRow(talk: Talk, st: TalkState, activity: MainActivity, read
     val typo = LocalTypo.current
     if (st.transcriptLanguage.isNotBlank() && st.transcriptLanguage == reading) return
     if (st.translation == reading) return
+    val dl by TranslateModel.downloading.collectAsState()
     val roomy = remember { TranslateModel.phoneCanHoldIt(context) }
-    val here = remember { TranslateModel.isDownloaded(context) }
+    val here = remember(activity.modelRefreshTick, dl, st.translation) { TranslateModel.isDownloaded(context) }
     val secondary = when {
         !roomy -> stringResource(R.string.translate_needs_memory, TranslateModel.phoneMemoryGb(context))
         here -> stringResource(R.string.translate_hint)
@@ -1554,11 +1563,13 @@ fun spokenLanguage(code: String): String =
 fun spokenName(code: String): String {
     if (code.isBlank()) return stringResource(R.string.language_auto)
     val here = LocalContext.current.resources.configuration.locales[0]
-    return Locale(code).getDisplayLanguage(here).ifBlank { code }
+    return Locale.forLanguageTag(code).getDisplayLanguage(here).ifBlank { code }
 }
 
-fun languageName(code: String): String =
-    Locale(code).getDisplayLanguage(Locale(code)).replaceFirstChar { it.lowercase() }
+fun languageName(code: String): String {
+    val loc = Locale.forLanguageTag(code)
+    return loc.getDisplayLanguage(loc).replaceFirstChar { it.lowercase(loc) }
+}
 
 @Composable
 private fun PlayerControl(
@@ -1669,12 +1680,16 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                 val modelContext = androidx.compose.ui.platform.LocalContext.current
                 var confirmRemoveModel by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
                 val modelTick = activity.modelRefreshTick
+                val whisperDl by Models.downloading.collectAsState()
+                val summaryDl by SummaryModel.downloading.collectAsState()
+                val translateDl by TranslateModel.downloading.collectAsState()
                 Small(stringResource(R.string.local_models_section_hint), Modifier.padding(horizontal = rowPadH).padding(bottom = 6.dp), maxLines = 8)
                 Models.ALL.forEach { m ->
-                    val label = stringResource(if (m == Models.HIGH) R.string.quality_high else R.string.quality_normal)
+                    val qLabel = stringResource(if (m == Models.HIGH) R.string.quality_high else R.string.quality_normal)
+                    val label = stringResource(R.string.transcribe) + " · " + qLabel
                     val ownF = Models.file(modelContext, m)
-                    val hasOwn = remember(modelTick) { ownF.isFile && ownF.length() >= (m.mb * 900_000L) }
-                    val sharedPkg = remember(modelTick) { Models.sharedFrom(modelContext, m) }
+                    val hasOwn = remember(modelTick, whisperDl) { ownF.isFile && ownF.length() >= (m.mb * 900_000L) }
+                    val sharedPkg = remember(modelTick, whisperDl) { Models.sharedFrom(modelContext, m) }
                     val sub = when {
                         hasOwn -> stringResource(R.string.size_mb, m.mb) + " · " + stringResource(R.string.model_installed_tap_remove)
                         sharedPkg != null -> stringResource(R.string.size_mb, m.mb) + " · " +
@@ -1685,6 +1700,53 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                         if (hasOwn) {
                             confirmRemoveModel = label to {
                                 Models.remove(modelContext, m)
+                                activity.modelRefreshTick++
+                            }
+                        }
+                    }
+                }
+                run {
+                    val sumLabel = stringResource(R.string.main_points)
+                    val sumOwn = SummaryModel.file(modelContext)
+                    val sumHasOwn = remember(modelTick, summaryDl) { sumOwn.isFile && sumOwn.length() >= 1_500_000_000L }
+                    val sumShared = remember(modelTick, summaryDl) { SummaryModel.sharedFrom(modelContext) }
+                    val sumCanHold = remember { SummaryModel.phoneCanHoldIt(modelContext) }
+                    val sumSub = when {
+                        sumHasOwn -> stringResource(R.string.size_mb, SummaryModel.MB) + " · " + stringResource(R.string.model_installed_tap_remove)
+                        sumShared != null -> stringResource(R.string.size_mb, SummaryModel.MB) + " · " +
+                            stringResource(R.string.model_shared_from, ModelFiles.siblingDisplayName(modelContext, sumShared))
+                        !sumCanHold -> stringResource(R.string.size_mb, SummaryModel.MB) + " · " +
+                            stringResource(R.string.summary_needs_memory, SummaryModel.phoneMemoryGb(modelContext))
+                        else -> stringResource(R.string.size_mb, SummaryModel.MB) + " · " + stringResource(R.string.model_on_demand_mirrors)
+                    }
+                    TextRow(sumLabel, secondary = sumSub, size = typo.title) {
+                        if (sumHasOwn) {
+                            confirmRemoveModel = sumLabel to {
+                                SummaryModel.remove(modelContext)
+                                File(sumOwn.parentFile, sumOwn.name + ".part").delete()
+                                activity.modelRefreshTick++
+                            }
+                        }
+                    }
+
+                    val trLabel = stringResource(R.string.translation)
+                    val trOwn = TranslateModel.file(modelContext)
+                    val trHasOwn = remember(modelTick, translateDl) { trOwn.isFile && trOwn.length() >= 2_000_000_000L }
+                    val trShared = remember(modelTick, translateDl) { TranslateModel.sharedFrom(modelContext) }
+                    val trCanHold = remember { TranslateModel.phoneCanHoldIt(modelContext) }
+                    val trSub = when {
+                        trHasOwn -> stringResource(R.string.size_mb, TranslateModel.MB) + " · " + stringResource(R.string.model_installed_tap_remove)
+                        trShared != null -> stringResource(R.string.size_mb, TranslateModel.MB) + " · " +
+                            stringResource(R.string.model_shared_from, ModelFiles.siblingDisplayName(modelContext, trShared))
+                        !trCanHold -> stringResource(R.string.size_mb, TranslateModel.MB) + " · " +
+                            stringResource(R.string.translate_needs_memory, TranslateModel.phoneMemoryGb(modelContext))
+                        else -> stringResource(R.string.size_mb, TranslateModel.MB) + " · " + stringResource(R.string.model_on_demand_mirrors)
+                    }
+                    TextRow(trLabel, secondary = trSub, size = typo.title) {
+                        if (trHasOwn) {
+                            confirmRemoveModel = trLabel to {
+                                TranslateModel.remove(modelContext)
+                                File(trOwn.parentFile, trOwn.name + ".part").delete()
                                 activity.modelRefreshTick++
                             }
                         }
@@ -1723,7 +1785,10 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                             else -> null
                         },
                         size = typo.title,
-                    ) { Shelf.send(app) }
+                    ) {
+                        if (s.offlineOnly) activity.toast(context.getString(R.string.offline_only_mode))
+                        else Shelf.send(app, manual = true)
+                    }
                 }
 
                 Rule(Modifier.padding(vertical = 8.dp))
@@ -1828,7 +1893,7 @@ fun SettingsScreen(nav: Nav, app: App, activity: MainActivity) {
                         else -> app.prefs.setShelf(s.shelfUrl, s.shelfUsername, v)
                     }
                     prompt = null
-                    Shelf.send(app)
+                    Shelf.send(app, manual = true)
                 },
                 onCancel = { prompt = null },
             )

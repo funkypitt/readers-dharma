@@ -40,7 +40,6 @@
     <string name="hero_archive_title">Archives Dharma Seed</string>
     <string name="hero_archive_sub">%1$d causeries · %2$d enseignants · hors ligne</string>
     <string name="continue_listening">reprendre l\'écoute</string>
-    <string name="discover_by_themes">explorer par thèmes du Dhamma</string>
     <string name="discover_themes_canon">enseignements du Canon (%1$d)</string>
     <string name="discover_themes_emergent">sujets émergeant des causeries (%1$d)</string>
     <string name="search">chercher</string>
@@ -188,7 +187,6 @@
     <string name="retreat_apps_direct_hint">%1$d MP3 téléchargés dans le dossier · Retreat Player / Timer</string>
     <string name="retreat_apps_mixed_hint">%1$d hors ligne + %2$d téléchargés à l\'export · Retreat Player / Timer</string>
     <string name="export_folder_progress">export MP3 %1$d / %2$d (%3$d %%)…</string>
-    <string name="dana_pill_top">soutenir · dāna ↗</string>
     <string name="hero_reader_tagline">écouter, transcrire sur le téléphone et lire page par page</string>
     <string name="dana_card_title">Soutenir Dharma Seed (dāna)  ↗</string>
     <string name="dana_card_body">Ces enseignements sont offerts librement grâce aux dons — soutenir l\'équipe de Dharma Seed</string>
@@ -201,7 +199,7 @@
     <string name="read_transcribed_door">lire mes causeries transcrites</string>
     <string name="auto_update_catalog">mise à jour automatique du catalogue</string>
     <string name="auto_update_catalog_hint">vérification silencieuse en arrière-plan une fois par jour</string>
-    <string name="local_models_section_hint">Modèles vocaux Whisper sur le téléphone (téléchargés à la première transcription avec miroirs de secours, partagés entre les apps Reader\'s, ou importés depuis un fichier .bin / .gguf local) :</string>
+    <string name="local_models_section_hint">Modèles locaux de transcription, résumé et traduction sur le téléphone (téléchargés au premier usage avec miroirs de secours, partagés entre les apps Reader\'s, ou importés depuis un fichier .bin / .gguf local) :</string>
     <string name="import_local_model">importer un fichier modèle local (.bin / .gguf)…</string>
     <string name="importing_local_model">import du modèle en cours…</string>
     <string name="import_local_model_hint">installe Whisper, Qwen ou Gemma hors réseau depuis une copie archivée</string>
@@ -248,7 +246,7 @@
     <string name="phase_waiting">en attente</string>
     <string name="stop_transcription">toucher pour arrêter</string>
     <string name="transcribe">mettre par écrit</string>
-    <string name="transcribe_hint">100 % sur le téléphone · rien ne quitte l\'appareil</string>
+    <string name="transcribe_hint" formatted="false">100 % sur le téléphone · rien ne quitte l\'appareil</string>
     <string name="transcribe_needs_file">télécharger d\'abord la causerie (toucher pour lancer)</string>
     <string name="transcribe_again">remettre par écrit</string>
     <string name="transcript_word">texte</string>
@@ -355,6 +353,7 @@
     <string name="about_license">Application indépendante, non affiliée à Dharma Seed. Les causeries demeurent l\'œuvre de leurs enseignants et sont mises à disposition par Dharma Seed (association à but non lucratif 501(c)(3), dharmaseed.org) sous licence Creative Commons CC BY-NC-ND 4.0. La transcription, le résumé et la traduction s\'effectuent intégralement sur votre téléphone pour votre étude personnelle.</string>
     <string name="error_download_cut">téléchargement interrompu — réessayez pour le reprendre</string>
     <string name="error_no_space">pas assez de place : %1$d Mo nécessaires</string>
+    <string name="not_enough_free_memory">pas assez de mémoire libre en ce moment ; fermez d\'autres applications et réessayez</string>
     <string name="error_no_audio">aucun son dans ce fichier</string>
     <string name="error_download_http">téléchargement refusé (HTTP %1$d)</string>
     <string name="error_server_http">le serveur a répondu par une erreur (HTTP %1$d)</string>

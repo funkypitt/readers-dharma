@@ -277,7 +277,11 @@ class PlaybackService : MediaLibraryService() {
         val id = m.mediaId.toIntOrNull() ?: return m
         val talk = runCatching { app.catalog.talk(id) }.getOrNull() ?: return m
         val st = app.store.stateOf(id)
-        val uri = if (st.downloaded) "file://${st.localPath}" else talk.mediaUrl
+        val uri = when {
+            st.downloaded -> "file://${st.localPath}"
+            app.prefs.settings.value.offlineOnly -> ""
+            else -> talk.mediaUrl
+        }
         return m.buildUpon()
             .setUri(Uri.parse(uri))
             .setMediaMetadata(metadata(talk))
@@ -370,6 +374,7 @@ class PlaybackService : MediaLibraryService() {
                     val lastId = app.store.lastPlayedId() ?: return false
                     val talk = runCatching { app.catalog.talk(lastId) }.getOrNull() ?: return false
                     val st = app.store.stateOf(lastId)
+                    if (!st.downloaded && app.prefs.settings.value.offlineOnly) return false
                     val dur = st.durationMs.takeIf { it > 0 } ?: talk.durationMs
                     val start = if (dur > 0 && st.positionMs > dur - 3_000) 0L else st.positionMs
                     p.setMediaItem(resolve(mediaItem(talk)), start)
@@ -399,6 +404,9 @@ class PlaybackService : MediaLibraryService() {
             val talk = runCatching { app.catalog.talk(lastId) }.getOrNull()
                 ?: return Futures.immediateFailedFuture(UnsupportedOperationException("talk missing"))
             val st = app.store.stateOf(lastId)
+            if (!st.downloaded && app.prefs.settings.value.offlineOnly) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException("offline only"))
+            }
             val dur = st.durationMs.takeIf { it > 0 } ?: talk.durationMs
             val start = if (dur > 0 && st.positionMs > dur - 3_000) 0L else st.positionMs
             return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(listOf(resolve(mediaItem(talk))), 0, start))
